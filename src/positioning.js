@@ -1,174 +1,64 @@
-export function calculatePosition(toast, anchor, position, viewport, preferredPosition = 'top') {
-    const anchorRect = typeof anchor === 'function' ? anchor().getBoundingClientRect() : anchor.getBoundingClientRect();
-    const toastRect = toast.getBoundingClientRect();
-    const gap = 12;
-    const safeMargin = 20; // Add safe margin from viewport edges
-    const isMobile = window.innerWidth <= 768;
+export const anchorSides = ['top', 'bottom', 'left', 'right'];
 
-    // Calculate available space above and below anchor
-    const spaceAbove = anchorRect.top;
-    const spaceBelow = viewport.height - anchorRect.bottom;
+const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+const GAP = 8; // Between the anchor and the toast
+const EDGE = 8; // Smallest distance from the top and bottom of the viewport
+const DROPLET = 12;
 
-    // Determine if preferred position is possible
-    const usePreferred = preferredPosition === 'top' ? 
-        spaceAbove >= toastRect.height : 
-        spaceBelow >= toastRect.height;
+const clamp = (value, min, max) => Math.max(min, Math.min(value, Math.max(min, max)));
 
-    // Use preferred position if possible, otherwise use position with most space
-    const shouldPositionTop = usePreferred ? 
-        preferredPosition === 'top' : 
-        spaceAbove > spaceBelow;
+/**
+ * Works out where an anchored toast goes. It uses the wanted side if there is room,
+ * then the opposite side, then any side that fits.
+ */
+export function calculatePosition(toast, anchor, wantedSide = 'top', safeMargin = 20) {
+    const element = typeof anchor === 'function' ? anchor() : anchor;
+    const rect = element.getBoundingClientRect();
+    const viewWidth = window.innerWidth;
+    // The visual viewport shrinks when a software keyboard is open
+    const viewHeight = Math.min(window.innerHeight, window.visualViewport?.height ?? Infinity);
+    // Not getBoundingClientRect: the opening animation scales the toast
+    const width = toast.offsetWidth;
+    const height = toast.offsetHeight;
+    const isMobile = viewWidth <= 768;
 
-    // Calculate position relative to viewport
-    let coords = {
-        top: shouldPositionTop ? anchorRect.top - toastRect.height - gap : anchorRect.bottom + gap,
-        left: anchorRect.left, // Remove window.scrollX
-        dropletPoint: shouldPositionTop ? 'bottom' : 'top',
-        dropletOffset: null
+    const spare = {
+        top: rect.top - height - GAP - EDGE,
+        bottom: viewHeight - rect.bottom - height - GAP - EDGE,
+        left: rect.left - width - GAP - safeMargin,
+        right: viewWidth - rect.right - width - GAP - safeMargin
     };
 
-    // Position calculations
-    switch(position) {
-        case 'top':
-            coords.left += (anchorRect.width - toastRect.width) / 2;
-            coords.dropletPoint = 'bottom';
-            break;
-        case 'bottom':
-            coords.left += (anchorRect.width - toastRect.width) / 2;
-            coords.dropletPoint = 'top';
-            break;
-        case 'left':
-            coords.top += (anchorRect.height - toastRect.height) / 2;
-            coords.left -= (toastRect.width + gap);
-            coords.dropletPoint = 'right';
-            break;
-        case 'right':
-            coords.top += (anchorRect.height - toastRect.height) / 2;
-            coords.left += (anchorRect.width + gap);
-            coords.dropletPoint = 'left';
-            break;
-    }
+    // Small screens center the toast, so it can only go above or below
+    const allowed = isMobile ? ['top', 'bottom'] : anchorSides;
+    const side = [wantedSide, OPPOSITE[wantedSide], ...anchorSides]
+        .find((name) => allowed.includes(name) && spare[name] >= 0)
+        || (spare.top > spare.bottom ? 'top' : 'bottom');
 
-    // Viewport boundary checks with fixed positioning
-    const margin = 8;
-    if (coords.left < margin) {
-        coords.dropletOffset = coords.left - margin;
-        coords.left = margin;
-    } else if (coords.left + toastRect.width > viewport.width - margin) {
-        coords.dropletOffset = coords.left + toastRect.width - (viewport.width - margin);
-        coords.left = viewport.width - toastRect.width - margin;
-    }
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const vertical = side === 'top' || side === 'bottom';
+    let top;
+    let left;
 
-    // Adjust vertical position
-    if (coords.top < margin) {
-        if (position === 'top') {
-            // Flip to bottom if not enough space on top
-            coords.top = anchorRect.bottom + gap;
-            coords.dropletPoint = 'top';
-        } else {
-            coords.top = margin;
-        }
-    } else if (coords.top + toastRect.height > viewport.height - margin) {
-        if (position === 'bottom') {
-            // Flip to top if not enough space on bottom
-            coords.top = anchorRect.top - toastRect.height - gap;
-            coords.dropletPoint = 'bottom';
-        } else {
-            coords.top = viewport.height - toastRect.height - margin;
-        }
-    }
-
-    // Calculate connector height with a minimum value
-    const minConnectorHeight = 8; // Minimum height for the connector
-    const rawConnectorHeight = position === 'top' ? 
-        Math.abs(anchorRect.top - (coords.top + toastRect.height)) :
-        Math.abs(coords.top - anchorRect.bottom);
-    
-    // Ensure minimum connector height and adjust toast position accordingly
-    coords.connectorHeight = Math.max(minConnectorHeight, rawConnectorHeight);
-
-    // Adjust toast position to maintain minimum gap
-    if (shouldPositionTop) {
-        coords.top = anchorRect.top - toastRect.height - minConnectorHeight;
+    if (vertical) {
+        top = side === 'top' ? rect.top - height - GAP : rect.bottom + GAP;
+        left = isMobile
+            ? (viewWidth - width) / 2
+            : clamp(centerX - width / 2, safeMargin, viewWidth - width - safeMargin);
     } else {
-        coords.top = anchorRect.bottom + minConnectorHeight;
+        left = side === 'left' ? rect.left - width - GAP : rect.right + GAP;
+        top = clamp(centerY - height / 2, EDGE, viewHeight - height - EDGE);
     }
 
-    // Calculate the anchor's center point
-    const anchorCenter = {
-        x: anchorRect.left + (anchorRect.width / 2),
-        y: anchorRect.top + (anchorRect.height / 2)
+    // Keep the droplet in line with the anchor, but clear of the rounded corners
+    const offset = vertical ? centerX - left : centerY - top;
+    const length = vertical ? width : height;
+
+    return {
+        top,
+        left,
+        dropletPoint: OPPOSITE[side],
+        dropletOffset: clamp(offset - DROPLET / 2, DROPLET, length - DROPLET * 2)
     };
-
-    // Calculate droplet position relative to the anchor's center
-    const dropletOffset = anchorCenter.x - coords.left;
-
-    // Adjust toast position to ensure droplet aligns with anchor
-    if (dropletOffset < 12) {
-        coords.left = anchorRect.left;
-    } else if (dropletOffset > toastRect.width - 12) {
-        coords.left = anchorCenter.x - toastRect.width + 12;
-    }
-
-    // Calculate final droplet offset after toast position adjustment
-    const finalDropletOffset = anchorCenter.x - coords.left;
-
-    // For mobile devices, center the toast horizontally
-    if (isMobile) {
-        coords.left = Math.max(safeMargin, (viewport.width - toastRect.width) / 2);
-        // Ensure droplet aligns with anchor on mobile
-        coords.dropletOffset = anchorCenter.x - coords.left;
-    } else {
-        // Desktop positioning with edge protection
-        if (coords.left + toastRect.width > viewport.width - safeMargin) {
-            coords.left = viewport.width - toastRect.width - safeMargin;
-        }
-        if (coords.left < safeMargin) {
-            coords.left = safeMargin;
-        }
-    }
-
-    // Ensure toast stays within viewport bounds
-    coords = {
-        ...coords,
-        dropletOffset: finalDropletOffset,
-        left: Math.max(safeMargin, Math.min(coords.left, viewport.width - toastRect.width - safeMargin))
-    };
-
-    // Handle software keyboard
-    const visualViewport = window.visualViewport;
-    if (visualViewport) {
-        coords.top = Math.min(coords.top, visualViewport.height - toast.offsetHeight - 10);
-    }
-
-    // Add touch gesture support
-    if ('ontouchstart' in window) {
-        let touchStartX = 0;
-        let touchStartY = 0;
-
-        toast.addEventListener('touchstart', (e) => {
-            touchStartX = e.touches[0].clientX;
-            touchStartY = e.touches[0].clientY;
-        }, { passive: true });
-
-        toast.addEventListener('touchmove', (e) => {
-            const deltaX = e.touches[0].clientX - touchStartX;
-            if (Math.abs(deltaX) > 50) {
-                e.preventDefault();
-                toast.style.transform = `translateX(${deltaX}px)`;
-            }
-        }, { passive: false });
-
-        toast.addEventListener('touchend', (e) => {
-            const deltaX = e.changedTouches[0].clientX - touchStartX;
-            if (Math.abs(deltaX) > 100) {
-                toast.style.transform = `translateX(${deltaX > 0 ? '100%' : '-100%'})`;
-                setTimeout(() => toast.remove(), 300);
-            } else {
-                toast.style.transform = '';
-            }
-        });
-    }
-
-    return coords;
 }

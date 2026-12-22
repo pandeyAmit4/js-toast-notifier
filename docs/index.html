@@ -1,938 +1,1129 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JS Toast Notifier Documentation</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/default.min.css">
-   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-toast-notifier@1.0.13/dist/index.css">
-  <!-- <link rel="stylesheet" href="../dist/index.css"> -->
-  <script src="https://cdn.jsdelivr.net/npm/js-toast-notifier@1.0.13/dist/index.umd.js"></script>
-  <!-- <script src="../dist/index.umd.js"></script> -->
-  <!-- and it's easy to individually load additional languages -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
-
-  <script>hljs.highlightAll();</script>
-  <style>
-    body { 
-      margin: auto;
-      line-height: 1.6;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      overflow: auto;
-      background: linear-gradient(315deg, #caffd8 3%, rgb(208 229 251) 38%, rgb(171 239 234) 68%, rgb(247 199 199) 98%);
-      animation: gradient 15s ease infinite;
-      background-size: 400% 400%;
-      background-attachment: fixed;
-    }
-    .container  {
-       max-width: 800px;
-      margin: auto;
-    }
-    @keyframes gradient {
-        0% {
-            background-position: 0% 0%;
-        }
-        50% {
-            background-position: 100% 100%;
-        }
-        100% {
-            background-position: 0% 0%;
-        }
-    }
-
-    .wave {
-        background: rgb(255 255 255 / 25%);
-        border-radius: 1000% 1000% 0 0;
-        position: fixed;
-        width: 200%;
-        height: 12em;
-        animation: wave 10s -3s linear infinite;
-        transform: translate3d(0, 0, 0);
-        opacity: 0.8;
-        bottom: 0;
-        left: 0;
-        z-index: -1;
-    }
-
-    .wave:nth-of-type(2) {
-        bottom: -1.25em;
-        animation: wave 18s linear reverse infinite;
-        opacity: 0.8;
-    }
-
-    .wave:nth-of-type(3) {
-        bottom: -2.5em;
-        animation: wave 20s -1s reverse infinite;
-        opacity: 0.9;
-    }
-
-    @keyframes wave {
-        2% {
-            transform: translateX(1);
-        }
-
-        25% {
-            transform: translateX(-25%);
-        }
-
-        50% {
-            transform: translateX(-50%);
-        }
-
-        75% {
-            transform: translateX(-25%);
-        }
-
-        100% {
-            transform: translateX(1);
-        }
-    }
-    h1,
-    h2,
-    h3 {
-      color: #333;
-    }
-
-    /* Table styles */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-family: system-ui, Arial, sans-serif;
-      font-size: 14px;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-      overflow-x: auto;
-      /* Make table horizontally scrollable */
-      display: block;
-      /* Ensure table is block-level on small screens */
-    }
-
-    /* Header row styles */
-    th {
-      background-color: #4CAF50;
-      color: white;
-      padding: 12px;
-      text-align: left;
-      border: 1px solid #ddd;
-    }
-
-    /* Cell styles */
-    td {
-      padding: 10px;
-      border: 1px solid #ddd;
-    }
-
-    /* Alternate row colors */
-    tr:nth-child(even) {
-      background-color: #f2f2f2;
-    }
-
-    tr:nth-child(odd) {
-      background-color: #ffffff;
-    }
-
-    /* Hover effect for rows */
-    tr:hover {
-      background-color: #d1e5e7;
-      transition: background-color 0.3s;
-    }
-
-    th {
-      background-color: #f4f4f4;
-      color: #077695;
-    }
-
-    /* Responsive Design */
-    @media (max-width: 768px) {
-      table {
-        display: block;
-        overflow-x: auto;
-        /* Allow horizontal scrolling */
-        white-space: nowrap;
-        /* Prevent content from breaking into multiple lines */
-      }
-
-      th,
-      td {
-        padding: 8px 10px;
-        /* Adjust padding for smaller screens */
-      }
-
-      th {
-        font-size: 12px;
-        /* Reduce font size in header for smaller screens */
-      }
-
-      td {
-        font-size: 12px;
-        /* Reduce font size in cells for smaller screens */
-      }
-
-      tr {
-        display: block;
-        /* Make each row block-level on small screens */
-        margin-bottom: 10px;
-        /* Add spacing between rows */
-      }
-
-      td {
-        display: block;
-        padding-left: 150px;
-        /* Add space for labels in a stacked view */
-        position: relative;
-      }
-
-      td::before {
-        /* Add a label to each table cell on small screens */
-        content: attr(data-label);
-        position: absolute;
-        left: 10px;
-        top: 10px;
-        font-weight: bold;
-      }
-    }
-
-    ul {
-      list-style: none;
-      padding: 0;
-    }
-
-    ul li {
-      margin: 5px 0;
-    }
-
-    .section {
-      background: #f5f5f5;
-      padding: 20px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-    }
-
-    .button-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-    }
-
-    .demo-btn {
-      padding: 10px 20px;
-      border: none;
-      border-radius: 10px;
-      background: #3e767e;
-      color: white;
-      cursor: pointer;
-      transition: background 0.2s;
-      box-shadow: rgba(0, 0, 0, 0.19) 0px 10px 20px, rgba(0, 0, 0, 0.23) 0px 6px 6px;
-    }
-
-    .demo-btn:hover {
-      background: #2c575d;
-    }
-
-    .custom-toast {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-    }
-
-    code.hljs {
-      font-size: 15px;
-      color: #161616;
-      border: 1px solid lightgray;
-      border-radius: 5px;
-    }
-
-    .position-controls {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .theme-controls {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .custom-theme {
-      background: linear-gradient(45deg, #ff6b6b, #ff8e53);
-    }
-
-    .minimal-toast {
-      background: rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(10px);
-    }
-    /* Base styles for the neon button */
-/* Base styles for the neon button */
-.neon-button {
-    display: inline-block;
-    padding: 14px 28px;
-    font-size: 1.1rem;
-    font-family: 'Arial', sans-serif;
-    font-weight: bold;
-    color: #fff;
-    text-decoration: none;
-    text-transform: uppercase;
-    border: none;
-    border-radius: 12px;
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(90deg, #00c6ff, #0072ff);
-    box-shadow: 0 4px 10px rgba(0, 102, 255, 0.6), inset 0 0 5px rgba(0, 255, 255, 0.3);
-    transition: all 0.3s ease-in-out;
-    z-index: 1;
-    cursor: pointer;
-}
-
-/* Add pseudo-element for hover effect */
-.neon-button::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 12px;
-    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0.1) 60%);
-    transform: scale(0);
-    transition: transform 0.3s ease-out;
-    pointer-events: none;
-    z-index: 1;
-}
-
-/* Glow effect */
-.neon-button:hover::before {
-    transform: scale(1.5);
-}
-
-/* Hover animation following the cursor */
-.neon-button:hover {
-    background: linear-gradient(90deg, #00ffe7, #0072ff, #00ffab);
-    background-size: 200% 200%;
-    animation: neon-glow 1.5s infinite;
-}
-
-.neon-button:hover::after {
-    content: "";
-    position: absolute;
-    width: 200px;
-    height: 200px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.4), rgba(0, 0, 0, 0));
-    border-radius: 50%;
-    pointer-events: none;
-    transform: translate(-50%, -50%) scale(0);
-    animation: follow-cursor 0.5s ease-out forwards;
-    z-index: 0;
-}
-
-/* Follow cursor interaction */
-.neon-button::after {
-    position: absolute;
-    transform-origin: center;
-    animation: shadow-follow-cursor 500ms linear infinite;
-    cursor: pointer;
-}
-
-
-  </style>
-</head>
-
-<body>
-  <div>
-     <div class="wave"></div>
-     <div class="wave"></div>
-     <div class="wave"></div>
-  </div>
-  <!-- <a href="https://github.com/pandeyAmit4" class="neon-button">
-    Visit My Profile
-  </a> -->
-
-  <div class="container">
-    <h1>JS Toast Notifier</h1>
-    <p>
-      JS Toast Notifier is a lightweight JavaScript library designed to provide a robust, flexible solution for
-      displaying toast notifications. It offers a visually appealing, <strong>full Accessibility enabled </strong> , and
-      customizable notification system, ideal for alerting users within web applications without being overly intrusive.
-      With no dependencies and a straightforward setup, this library enables developers to quickly integrate
-      notifications that enhance user interaction through positioning flexibility, droplet-style connectors, and
-      pause-on-hover functionality. Below is a detailed description of the library's core features, configuration
-      options, and API.
-    </p>
-    <div class="section" id="examples">
-      <h2>Basic Types</h2>
-      <div class="button-grid">
-        <button class="demo-btn" id="success-toast">Success Toast</button>
-        <button class="demo-btn" id="error-toast">Error Toast</button>
-        <button class="demo-btn" id="info-toast">Info Toast</button>
-        <button class="demo-btn" id="warning-toast">Warning Toast</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <h2>Positioning</h2>
-      <div class="button-grid">
-        <button class="demo-btn" id="top-left">Top Left</button>
-        <button class="demo-btn" id="top-center">Top Center</button>
-        <button class="demo-btn" id="top-right">Top Right</button>
-        <button class="demo-btn" id="bottom-left">Bottom Left</button>
-        <button class="demo-btn" id="bottom-center">Bottom center</button>
-        <button class="demo-btn" id="bottom-right">Bottom Right</button>
-      </div>
-    </div>
-<!-- <a class="" href="#nogo" id="anchor-toast">Anchored</a> -->
-    <div class="section">
-      <h2>Advanced Features</h2>
-      <div class="button-grid">
-        <button class="demo-btn" id="anchor-toast">Anchored Toast</button>
-        <button class="demo-btn" id="infinite-toast">Infinite Toast</button>
-        <button class="demo-btn" id="no-progress">No Progress Bar</button>
-        <button class="demo-btn" id="no-close">No Close Button</button>
-        <button class="demo-btn" id="pause-disabled">No Pause on Hover</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <h2>Themes & Styling</h2>
-      <div class="button-grid">
-        <button class="demo-btn" id="custom-theme">Custom Theme</button>
-        <button class="demo-btn" id="gradient-toast">Gradient Background</button>
-        <button class="demo-btn" id="minimal-toast">Minimal Style</button>
-        <button class="demo-btn" id="custom-progress">Custom Progress</button>
-      </div>
-    </div>
-    <div class="section">
-      <h2>Custom Icons & Animations</h2>
-      <div class="button-grid">
-        <button class="demo-btn" id="emoji-toast">Emoji Icon Toast</button>
-        <button class="demo-btn" id="custom-svg-toast">Custom SVG Icon</button>
-        <button class="demo-btn" id="pulse-animation">Pulse Animation</button>
-        <button class="demo-btn" id="slide-animation">Slide Animation</button>
-        <button class="demo-btn" id="custom-icon-animation">Show Custom Toast</button>
-      </div>
-    </div>
-    <p>
-    <h2 style="font-weight: bold;">Accessibility and Browser Support</h2>
-    JS Toast Notifier is designed with accessibility in mind. It adheres to WCAG 2.1 standards, including ARIA labels
-    for screen readers, support for keyboard navigation, and respect for user preferences such as reduced motion. This
-    cross-browser library is compatible with the latest versions of Chrome, Firefox, Safari, Edge, and Opera.
-    </p>
-    <p>
-    <h2> Custom Themes and CSS Customization</h2>
-    JS Toast Notifier supports custom themes and offers CSS class selectors for additional styling. For example, users
-    can define custom colors, sizes, or animations that better align with their application's brand and style
-    guidelines.
-    </p>
-    <h2>Key Features</h2>
-    <ul>
-      <li>📍 Flexible positioning (top, bottom, left, right)</li>
-      <li>📚 Automatic stacking of multiple notifications</li>
-      <li>🔗 Anchor element support with droplet-style connectors</li>
-      <li>🎨 Customizable themes and timeouts</li>
-      <li>⏸️ Pause on hover functionality</li>
-      <li>✨ Smooth animations with progress bar</li>
-      <li>🚫 Optional close button</li>
-      <li>♿ WCAG 2.1 accessible</li>
-      <li>0️⃣ Zero dependencies</li>
-    </ul>
-
-    <h2>Installation</h2>
-    <pre><code class="javascript">npm install js-toast-notifier</code></pre>
-
-    <h2>Direct Usage via CDN</h2>
-    <p>You can include JS Toast Notifier directly in your HTML using CDN links:</p>
-    <pre><code class="html">&lt;!-- Add CSS in head --&gt;
-&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-toast-notifier/dist/index.css"&gt;
-
-&lt;!-- Add JavaScript before closing body tag --&gt;
-&lt;script src="https://cdn.jsdelivr.net/npm/js-toast-notifier/dist/index.umd.js"&gt;&lt;/script&gt;
-
-&lt;script&gt;
-  // You can use it directly
-  const toast = new ToastNotifier();
-  
-  // Or access via namespace if needed
-  const toast2 = new ToastNotifier();
-  
-  toast.success('It works!');
-&lt;/script&gt;</code></pre>
-
-    <h3>Alternative CDN (unpkg)</h3>
-    <pre><code class="html">&lt;link rel="stylesheet" href="https://unpkg.com/js-toast-notifier/dist/index.css"&gt;
-&lt;script src="https://unpkg.com/js-toast-notifier/dist/index.umd.js"&gt;&lt;/script&gt;</code></pre>
-
-    <a href="#examples" style="font-size: 22px; font-weight: bold;">Check Examples</a>
-
-    <h2>Basic Usage</h2>
-    <pre><code class="javascript">
-import {ToastNotifier} from 'js-toast-notifier';
-
-//import styling: you can ignore this if you want to customize it completly
-import "js-toast-notifier/dist/toast.css"
-
-// Initialize with default options
-const toast = new ToastNotifier();
-
-// Show a basic toast
-toast.show('Hello, World!');
-
-// Show different types of toasts
-toast.success('Operation completed!');
-toast.error('Something went wrong!');
-toast.info('Here is some information.');
-toast.warning('Please be careful!');
-</code></pre>
-
-    <h2>Configuration Options</h2>
-
-    <h3>Global Configuration</h3>
-    <p>When initializing the toast instance, you can set default options for all notifications:</p>
-    <pre><code class="javascript">
-const toast = new ToastNotifier({
-  position: 'top-right',      // Default position
-  timeout: 5000,             // Default timeout in milliseconds
-  theme: 'light',           // Default theme
-  showCloseButton: true,    // Show close button
-  pauseOnHover: true,       // Pause timer on hover
-  showProgress: true,       // Show progress bar
-  progressHeight: '4px',    // Progress bar height
-  progressColor: '#fff',    // Progress bar color
-  customClass: 'classname', // Add class on the Toast
-  anchor: document.queryselector('.anchorelement'), // Anchor element
-  progressBackground: 'rgba(255, 255, 255, 0.2)', // Progress background
-  customContainerClass: 'class1 class2', // Add custom classes on container
-  preferredAnchorPosition: 'top' // Preferred position for anchored toasts
-});
-</code></pre>
-  <h3>toastOpened and Toast Closed Event</h3>
-  <p>listen to these events to handle thing before or after toast</p>
-  <pre>
-  <code class="javascript">
-    let newtoast = toast.show('notification has been triggered')
-    document.addEventListener('toastClosed', ()=>{
-    })
-    document.addEventListener('toastClosed', ()=>{
-    })
-
-    //OR
-
-    newtoast.addEventListener('toastClosed', ()=>{
-    })
-  </code>
-  </pre>
-    <h3>Individual Toast Configuration</h3>
-    <p>Each toast can override the global configuration:</p>
-    <pre><code class="javascript">
-// Custom themed toast
-toast.show('Custom theme!', {
-  theme: { backgroundColor: '#1a1a1a', textColor: '#ffffff' },
-  customClass: 'my-custom-toast'
-});
-
-// Anchored toast with preferred bottom position
-toast.show('Anchored below the button!', {
-  anchor: document.getElementById('my-button'),
-  preferredAnchorPosition: 'bottom'
-});
-
-// Toast with custom progress bar
-toast.show('Custom progress!', {
-  progressHeight: '6px',
-  progressColor: '#00ff00',
-  progressBackground: 'rgba(0, 0, 0, 0.3)',
-  pauseOnHover: true
-});
-
-// Infinite toast (no timeout)
-toast.show('Will not auto-close', { timeout: 0, showProgress: false });
-</code></pre>
-
-    <h2>API Reference</h2>
-
-    <h3>Constructor Options</h3>
-    <table>
-      <tr>
-        <th>Option</th>
-        <th>Type</th>
-        <th>Default</th>
-        <th>Possible Values</th>
-        <th>Description</th>
-      </tr>
-      <tr>
-        <td data-label="Option">position</td>
-        <td data-label="Type">string</td>
-        <td data-label="Default">'top-right'</td>
-        <td data-label="Possible Values">'top-center', 'bottom-center', 'left', 'right', 'top-left', 'top-right',
-          'bottom-left', 'bottom-right'</td>
-        <td data-label="Description">Toast position</td>
-      </tr>
-      <tr>
-        <td data-label="Option">timeout</td>
-        <td data-label="Type">number</td>
-        <td data-label="Default">5000</td>
-        <td data-label="Possible Values">Any positive integer, 0 (for no auto-close)</td>
-        <td data-label="Description">Auto-close duration in milliseconds</td>
-      </tr>
-      <tr>
-        <td data-label="Option">theme</td>
-        <td data-label="Type">string | object</td>
-        <td data-label="Default">'light'</td>
-        <td data-label="Possible Values">'light', 'dark', { backgroundColor: string, textColor: string, iconColor?:
-          string }</td>
-        <td data-label="Description">Theme name or custom theme object</td>
-      </tr>
-      <tr>
-        <td data-label="Option">showCloseButton</td>
-        <td data-label="Type">boolean</td>
-        <td data-label="Default">true</td>
-        <td data-label="Possible Values">true, false</td>
-        <td data-label="Description">Show/hide close button</td>
-      </tr>
-      <tr>
-        <td data-label="Option">pauseOnHover</td>
-        <td data-label="Type">boolean</td>
-        <td data-label="Default">true</td>
-        <td data-label="Possible Values">true, false</td>
-        <td data-label="Description">Pause timer on hover</td>
-      </tr>
-      <tr>
-        <td data-label="Option">Type</td>
-        <td data-label="Tyle">string</td>
-        <td data-label="Default">default</td>
-        <td>success, error, warning, info, default, neutral, successLight, errorLight,	infoLight,	warningLight,	highContrast,	positive,	negative,	accentBlue,	accentPink,	accentPurple,	accentTeal</td>
-        <td data-label="Description">Define color Scheme</td>
-      </tr>
-      <tr>
-        <td data-label="Option">showProgress</td>
-        <td data-label="Type">boolean</td>
-        <td data-label="Default">true</td>
-        <td data-label="Possible Values">true, false</td>
-        <td data-label="Description">Show/hide progress bar</td>
-      </tr>
-      <tr>
-        <td data-label="Option">progressHeight</td>
-        <td data-label="Type">string</td>
-        <td data-label="Default">'4px'</td>
-        <td data-label="Possible Values">Any valid CSS height value (e.g., '4px', '2em')</td>
-        <td data-label="Description">Progress bar height</td>
-      </tr>
-      <tr>
-        <td data-label="Option">progressColor</td>
-        <td data-label="Type">string</td>
-        <td data-label="Default">-</td>
-        <td data-label="Possible Values">Any valid CSS color value (e.g., '#fff', 'rgba(0, 0, 0, 0.5)')</td>
-        <td data-label="Description">Progress bar color</td>
-      </tr>
-      <tr>
-        <td data-label="Option">progressBackground</td>
-        <td data-label="Type">string</td>
-        <td data-label="Default">-</td>
-        <td data-label="Possible Values">Any valid CSS color value (e.g., '#eee', 'rgba(255, 255, 255, 0.2)')</td>
-        <td data-label="Description">Progress bar background color</td>
-      </tr>
-      <tr>
-        <td data-label="Option">customClass</td>
-        <td data-label="Type">string</td>
-        <td data-label="Default">-</td>
-        <td data-label="Possible Values">Any valid CSS class</td>
-        <td data-label="Description">Could be used for themes or tracking</td>
-      </tr>
-      <tr>
-        <td data-label="Option">preferredAnchorPosition</td>
-        <td data-label="Type">string</td>
-        <td data-label="Default">'top'</td>
-        <td data-label="Possible Values">'top', 'bottom'</td>
-        <td data-label="Description">Preferred position for anchored toasts</td>
-      </tr>
-    </table>
-
-    <h2>Anchored Toast and Concurrency Example</h2>
-    <pre><code class="javascript">
-// Attach a toast to the element with ID 'my-button' 
-// and prefer anchoring below it:
-const anchorElement = document.getElementById('my-button');
-toast.show('Anchored below the button!', {
-  anchor: anchorElement,
-  preferredAnchorPosition: 'bottom'
-});
-
-// Limit concurrent toasts to 3:
-const limitedToast = new ToastNotifier({ maxConcurrentToasts: 3 });
-limitedToast.success('Only 3 toasts allowed at a time.');
-</code></pre>
-
-    <h3>Methods</h3>
-
-    <h4>
-      <pre><code class="javascript">show(message, options?)</code></pre>
-    </h4>
-    <p>Shows a toast notification with optional configuration.</p>
-    <pre><code class="javascript">
-toast.show('Message', {
-  type: 'default',
-  timeout: 3000
-});
-</code></pre>
-
-    <h4>
-      <pre><code class="javascript">success(message, options?)</code></pre>
-    </h4>
-    <p>Shows a success toast.</p>
-    <pre><code class="javascript">toast.success('Operation completed!', { timeout: 3000 });</code></pre>
-
-    <h4>
-      <pre><code class="javascript">error(message, options?)</code></pre>
-    </h4>
-    <p>Shows an error toast.</p>
-    <pre><code class="javascript">toast.error('Failed to save!', { timeout: 0 });</code></pre>
-
-    <h4>
-      <pre><code class="javascript">info(message, options?)</code></pre>
-    </h4>
-    <p>Shows an info toast.</p>
-    <pre><code class="javascript">toast.info('New updates available');</code></pre>
-
-    <h4>
-      <pre><code class="javascript">warning(message, options?)</code></pre>
-    </h4>
-    <p>Shows a warning toast.</p>
-    <pre><code class="javascript">toast.warning('Low disk space');</code></pre>
-    <h2>Destroy</h2>
-    <p>Remove All Toasts at once</p>
-    <pre><code class="javascript">toast.destroy();</code></pre>
-
-    <h3>Custom Themes</h3>
-    <p>Create custom themes by providing a theme object:</p>
-    <pre><code class="javascript">
-const toast = new ToastNotifier({
-  theme: {
-    backgroundColor: '#1a1a1a',
-    textColor: '#ffffff',
-    iconColor: '#00ff00'
-  }
-});
-</code></pre>
-
-    <h3>CSS Customization</h3>
-    <p>The package provides CSS classes for custom styling:</p>
-    <pre><code class="css">
-.toast {
-  /* Custom styles */
-}
-.toast-progress {
-  --progress-height: 6px;
-  --progress-color: #00ff00;
-  --progress-background: rgba(0, 0, 0, 0.2);
-}
-.toast:hover {
-  transform: scale(1.02);
-}
-</code></pre>
-
-    <h2>Accessibility</h2>
-    <ul>
-      <li>Follows WCAG 2.1 guidelines</li>
-      <li>Proper ARIA attributes</li>
-      <li>Keyboard navigation support</li>
-      <li>Screen reader friendly messages</li>
-      <li>Respects reduced motion preferences</li>
-    </ul>
-
-    <h2>Accessibility Features</h2>
-    <ul>
-      <li>♿ ARIA live regions for real-time notifications</li>
-      <li>🎯 Different ARIA roles based on notification type</li>
-      <li>⌨️ Full keyboard navigation support (Tab, Enter, Space, Escape)</li>
-      <li>📢 Screen reader friendly status messages</li>
-      <li>⏸️ Respects reduced-motion preferences</li>
-      <li>🔍 High contrast mode support</li>
-      <li>📱 Mobile and touch device optimization</li>
-    </ul>
-
-    <h3>Screen Reader Behavior</h3>
-    <pre><code class="javascript">
-// Success notifications are announced politely
-toast.success('Operation completed!');
-
-// Error notifications are announced immediately
-toast.error('Connection failed!', {
-  // Override ARIA attributes
-  role: 'alert',
-  'aria-live': 'assertive'
-});
-    </code></pre>
-
-    <h2>Browser Support</h2>
-    <ul>
-      <li>Chrome (latest)</li>
-      <li>Firefox (latest)</li>
-      <li>Safari (latest)</li>
-      <li>Edge (latest)</li>
-      <li>Opera (latest)</li>
-    </ul>
-
-    <h2>License</h2>
-    <p>MIT</p>
-  </div>
-
-
-
-
-  <a href="https://github.com/pandeyAmit4" class="neon-button">
-    Visit My Profile
-  </a>
-
-
-</body>
-<script type="module">
-  // import {ToastNotifier} from 'js-toast-notifier';
-  // Initialize with default options
-  const toast = new ToastNotifier({
-    position: 'top-right',
-    timeout: 3000,
-    theme: 'light',
-    pauseOnHover: true,
-    customContainerClass: 'marg-top-sm-50'
-  });
-  window.ToastNotifier = ToastNotifier
-  // Basic Types
-  document.getElementById('success-toast').addEventListener('click', () => {
-    toast.success('Operation completed successfully!');
-  });
-
-  document.getElementById('error-toast').addEventListener('click', () => {
-    toast.error('An error occurred while processing your request.');
-  });
-
-  document.getElementById('info-toast').addEventListener('click', () => {
-    toast.info('New updates are available for installation.');
-  });
-
-  document.getElementById('warning-toast').addEventListener('click', () => {
-    toast.warning('Your session will expire in 5 minutes.');
-  });
-
-  // Positioning
-  const positions = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'];
-  const types = ["neutral","successLight","errorLight","infoLight","warningLight","highContrast","positive","negative","accentBlue","accentPink","accentPurple","accentTeal"]
-  positions.forEach(pos => {
-    let randomType = types[Math.floor(Math.random()*types.length)]
-    document.getElementById(pos).addEventListener('click', () => {
-      toast.show(`Toast positioned at ${pos}`, { position: pos, type: randomType });
-    });
-  });
-
- // Advanced Features
-  document.getElementById('anchor-toast').addEventListener('click', (e) => {
-      toast.error('This toast is anchored to the button!', {
-          anchor: e.target,
-          timeout: 0,
-          preferredAnchorPosition: 'bottom'
-      });
-  });
-
-  document.getElementById('infinite-toast').addEventListener('click', () => {
-    toast.info('This toast will not auto-close', {
-      timeout: 0,
-      showProgress: false
-    });
-  });
-
-  document.getElementById('no-progress').addEventListener('click', () => {
-    toast.show('Toast without progress bar', {
-      showProgress: false
-    });
-  });
-
-  document.getElementById('no-close').addEventListener('click', () => {
-    toast.show('Toast without close button', {
-      showCloseButton: false,
-      timeout: 5000,
-      progressBackground: 'rgba(0, 0, 0, 0.3)',
-    });
-  });
-
-  document.getElementById('pause-disabled').addEventListener('click', () => {
-    toast.show('This toast will not pause on hover', {
-      pauseOnHover: false,
-      timeout: 3000,
-      progressBackground: 'rgba(0, 0, 0, 0.3)',
-    });
-  });
-
-  // Themes & Styling
-  document.getElementById('custom-theme').addEventListener('click', () => {
-    toast.show('Custom themed toast!', {
-      theme: {
-        backgroundColor: '#1a1a1a',
-        textColor: '#ffffff',
-        iconColor: '#00ff00'
-      }
-    });
-  });
-
-  document.getElementById('gradient-toast').addEventListener('click', () => {
-    toast.show('Gradient background toast!', {
-      customClass: 'custom-toast',
-      timeout: 5000,
-      theme: {
-        textColor: "white"
-      }
-    });
-  });
-
-  document.getElementById('minimal-toast').addEventListener('click', () => {
-    toast.show('Minimal style toast', {
-      customClass: 'minimal-toast'
-    });
-  });
-
-  document.getElementById('custom-progress').addEventListener('click', () => {
-    toast.show('Custom progress bar styling', {
-      timeout: 5000,
-      progressHeight: '6px',
-      progressColor: '#00ff00',
-      progressBackground: 'rgba(0, 0, 0, 0.3)',
-      pauseOnHover: true
-    });
-  });
-
-  document.getElementById('custom-icon-animation').addEventListener('click', () => {
-    toast.show('This toast has a custom icon and animation!', {
-      icon: '🔥',
-      animationClass: 'pulse-animation'
-    });
-  });
-
-  // Custom Icons & Animations
-  document.getElementById('emoji-toast').addEventListener('click', () => {
-    toast.show('Toast with emoji icon', {
-      icon: '🚀',
-      type: 'info'
-    });
-  });
-
-  document.getElementById('custom-svg-toast').addEventListener('click', () => {
-    const svgIcon = `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                      <path d="M12 2L1 21h22L12 2zm0 3.5L19.5 19h-15L12 5.5z"/>
-                    </svg>`;
-    
-    toast.show('Toast with custom SVG', {
-      icon: svgIcon,
-      type: 'warning'
-    });
-  });
-
-  document.getElementById('pulse-animation').addEventListener('click', () => {
-    toast.show('Pulsing toast notification!', {
-      animationClass: 'pulse-animation',
-      type: 'success'
-    });
-  });
-
-  document.getElementById('slide-animation').addEventListener('click', () => {
-    toast.show('Sliding toast notification!', {
-      animationClass: 'slide-animation',
-      type: 'info'
-    });
-  });
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JS Toast Notifier: toasts that point at what changed</title>
+<meta name="description" content="A dependency-free JavaScript toast library. Attach a toast to any element, or stack them in a corner of the screen.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l8.5 8.5a12 12 0 1 1-17 0z' fill='%2312b886'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/gabarito@5/index.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-toast-notifier@1/dist/index.css">
+<script src="https://cdn.jsdelivr.net/npm/js-toast-notifier@1/dist/index.umd.js"></script>
+<script>
+// Use the saved choice before anything is drawn. Embedded previews have no storage
+try { document.documentElement.style.colorScheme = localStorage.getItem('color-scheme') || ''; } catch {}
 </script>
+<!-- The 2.0 preview is inline so this page works on its own, wherever it is opened -->
+<style id="toast-2-css">
+/* Preview of the js-toast-notifier 2.0 design. Not the released library. */
+.jtn-toast {
+  /* Public variables are --jtn-*; the --_* ones are private. light-dark() follows
+     the page's own color-scheme, so a light-only site never gets dark toasts. */
+  --_surface: var(--jtn-surface, light-dark(#ffffff, #23272e));
+  --_text: var(--jtn-text, light-dark(#1b1f24, #f1f3f5));
+  --_radius: var(--jtn-radius, 14px);
+  --_width: var(--jtn-width, 360px);
+  --_shadow: var(--jtn-shadow, 0 6px 20px light-dark(rgb(20 28 38 / .14), rgb(0 0 0 / .45)));
+  --_c: var(--jtn-neutral, #8593a6);
 
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: var(--_width);
+  min-height: 54px;
+  padding: 11px 12px;
+  color: var(--_text);
+  border: 1px solid transparent;
+  border-radius: var(--_radius);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  pointer-events: auto;
+}
+.jtn-toast[data-type="success"] { --_c: var(--jtn-success, #12b886); }
+.jtn-toast[data-type="error"]   { --_c: var(--jtn-error, #f4483c); }
+.jtn-toast[data-type="warning"] { --_c: var(--jtn-warning, #ffab00); }
+.jtn-toast[data-type="info"]    { --_c: var(--jtn-info, #3b82f6); }
+
+/* Derived: a theme sets one vivid colour per type. Mixing with the surface and
+   text colours gives every other shade, in light and dark alike. */
+.jtn-toast {
+  --_muted: color-mix(in oklab, var(--_text) 72%, var(--_surface));
+  --_border: color-mix(in oklab, var(--_text) 18%, var(--_surface));
+  --_tint: color-mix(in oklab, var(--_c) 18%, var(--_surface));
+  --_level: color-mix(in oklab, var(--_c) 46%, var(--_surface));
+  --_ink: color-mix(in oklab, var(--_c) 32%, var(--_text));
+}
+
+.jtn-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.jtn-title { font-weight: 500; }
+.jtn-desc { color: var(--_muted); font-size: 13px; }
+/* With a description, the action sits under the text so neither gets squeezed */
+.jtn-body .jtn-action { margin-top: 8px; }
+
+.jtn-action, .jtn-close {
+  flex: none; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; min-height: 30px;
+}
+.jtn-action { background: none; border: 1px solid var(--_border); padding: 3px 10px; font-weight: 500; }
+.jtn-close { background: none; border: 0; width: 30px; padding: 0; display: grid; place-items: center; color: var(--_muted); }
+.jtn-action:hover, .jtn-close:hover { background: var(--_tint); }
+.jtn-action:focus-visible, .jtn-close:focus-visible { outline: 2px solid var(--_text); outline-offset: 2px; }
+@media (pointer: coarse) { .jtn-action { min-height: 44px; } .jtn-close { width: 44px; min-height: 44px; margin: -7px -7px -7px 0; } }
+
+/* The toast and its droplet are one shape. The script works out a single outline,
+   tip included, and the skin is clipped to it: surface, then liquid, then edge.
+   The skin reaches 32px past the toast so there is room for the tip. */
+.jtn-shadow { position: absolute; inset: -33px; z-index: -1; pointer-events: none; filter: drop-shadow(var(--_shadow)); }
+.jtn-skin { position: absolute; inset: 0; background: var(--_surface); clip-path: var(--_outline); }
+.jtn-edge { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: color-mix(in oklab, var(--_text) 18%, transparent); stroke-width: 2; }
+
+/* The liquid sits in the toast and fades into its surface, so it has no edge of its own */
+.jtn-liquid { --_end: #000 68px, rgb(0 0 0 / .72) 80px, rgb(0 0 0 / .22) 96px, transparent 110px; position: absolute; inset: 0; background: var(--_tint); mask-image: linear-gradient(to var(--_away, right), var(--_end)); }
+.jtn-toast[data-side] .jtn-liquid { --_end: #000 54px, rgb(0 0 0 / .72) 64px, rgb(0 0 0 / .22) 78px, transparent 90px; }
+.jtn-toast[data-side="right"] .jtn-liquid { mask-image: linear-gradient(to right, var(--_end)); }
+.jtn-toast[data-side="left"] .jtn-liquid { mask-image: linear-gradient(to left, var(--_end)); }
+/* Above or below the anchor it pools along the edge, clear of the text */
+.jtn-toast:is([data-side="top"], [data-side="bottom"]) .jtn-liquid { mask-image: radial-gradient(ellipse 104px 36px at var(--_x) var(--_pool), #000 46%, rgb(0 0 0 / .7) 60%, rgb(0 0 0 / .22) 80%, transparent); }
+.jtn-level { position: absolute; inset: 0; background: var(--_level); transform: translateY(var(--_full)); }
+.jtn-level::before { content: ""; position: absolute; left: -48px; right: 0; bottom: 100%; height: 5px; margin-bottom: -.5px; background: inherit; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='5' viewBox='0 0 48 5'%3E%3Cpath d='M0 2c8-2.7 16-2.7 24 0s16 2.7 24 0v3H0z'/%3E%3C/svg%3E") 0 100% / 48px 5px repeat-x; animation: jtn-wave 3s linear infinite; }
+@keyframes jtn-wave { to { transform: translateX(48px); } }
+
+.jtn-drop { position: relative; flex: none; width: 30px; height: 30px; }
+.jtn-icon { position: absolute; inset: 6px; width: 18px; height: 18px; fill: none; stroke: var(--_ink); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Style: solid. Vivid liquid: a dark icon in light mode, a white one in dark mode */
+.jtn-toast[data-drop="solid"] {
+  --_tint: color-mix(in oklab, var(--_c) 36%, var(--_surface));
+  --_level: light-dark(color-mix(in oklab, var(--_c) 88%, white), color-mix(in oklab, var(--_c) 72%, black));
+  --_ink: light-dark(color-mix(in oklab, var(--_c) 18%, black), white);
+}
+
+/* Style: teardrop. In a corner it lies on its side, with a tail along the bottom edge */
+.jtn-toast[data-drop="teardrop"]:not([data-side]) .jtn-liquid {
+  mask-image: linear-gradient(to var(--_away, right), var(--_end)), radial-gradient(ellipse 82% 15px at var(--_x) calc(100% - 33px), #000 30%, transparent);
+}
+
+/* Style: ring. No liquid: the toast's own edge is the timer */
+.jtn-time { stroke: var(--_c); stroke-width: 5; stroke-dasharray: 1 1; }
+[data-drop="ring"] .jtn-edge { stroke: color-mix(in oklab, var(--_c) 24%, var(--_surface)); stroke-width: 5; }
+[data-drop="ring"] .jtn-liquid { display: none; }
+
+/* Style: bubbles. Fizz rising through the liquid, and beads that have left the toast */
+.jtn-fizz i { position: absolute; border-radius: 50%; background: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .34)); animation: jtn-rise-up 2.6s ease-in infinite; }
+.jtn-fizz i:nth-child(1) { width: 6px; height: 6px; left: calc(var(--_x) - 18px); top: calc(var(--_y) + 11px); }
+.jtn-fizz i:nth-child(2) { width: 4.5px; height: 4.5px; left: calc(var(--_x) + 13px); top: calc(var(--_y) + 9px); animation-delay: -1s; }
+.jtn-fizz i:nth-child(3) { width: 3.5px; height: 3.5px; left: calc(var(--_x) - 10px); top: calc(var(--_y) + 14px); animation-delay: -1.8s; }
+.jtn-fizz i:nth-child(4) { width: 3px; height: 3px; left: calc(var(--_x) + 7px); top: calc(var(--_y) + 15px); animation-delay: -.4s; }
+.jtn-beads { fill: var(--_level); stroke: none; }
+@keyframes jtn-rise-up { from { opacity: 0; } 25% { opacity: 1; } to { opacity: 0; transform: translateY(-24px); } }
+
+/* glossy: false. The same shape and timer, with flat color: no fades and no waves */
+.jtn-toast[data-flat] .jtn-level::before { display: none; }
+.jtn-toast[data-flat] .jtn-liquid { --_end: #000 84px, transparent 84px; }
+.jtn-toast[data-flat]:not([data-side], [data-drop="ring"]) { gap: 20px; }
+.jtn-toast[data-flat][data-side] .jtn-liquid { --_end: #000 50px, transparent 50px; }
+.jtn-toast[data-flat][data-side="top"] .jtn-liquid { mask-image: linear-gradient(to top, var(--_end)); }
+.jtn-toast[data-flat][data-side="bottom"] .jtn-liquid { mask-image: linear-gradient(to bottom, var(--_end)); }
+.jtn-toast[data-flat][data-drop="teardrop"]:not([data-side]) .jtn-liquid { mask-image: linear-gradient(to var(--_away, right), var(--_end)), linear-gradient(to top, #000 37px, transparent 37px); }
+
+/* The timer. The toast closes when this animation ends */
+.jtn-toast[data-timed] .jtn-level { animation: jtn-time-drain var(--_timeout, 5s) linear forwards; }
+.jtn-toast[data-timed] .jtn-time { animation: jtn-time-unwind var(--_timeout, 5s) linear forwards; }
+.jtn-toast[data-timed]:not([data-no-pause]):is(:hover, :focus-within) :is(.jtn-level, .jtn-time) { animation-play-state: paused; }
+.jtn-toast[data-type="loading"] .jtn-level { animation: jtn-slosh 1.5s ease-in-out infinite alternate; }
+.jtn-toast[data-type="loading"] .jtn-time { stroke-dasharray: .3 .7; animation: jtn-chase 1.6s linear infinite; }
+@keyframes jtn-time-drain { from { transform: translateY(var(--_full)); } to { transform: translateY(var(--_empty)); } }
+@keyframes jtn-time-unwind { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
+@keyframes jtn-slosh { from { transform: translateY(calc(var(--_full) + 16px)); } to { transform: translateY(calc(var(--_full) + 2px)); } }
+@keyframes jtn-chase { to { stroke-dashoffset: -1; } }
+
+/* Anchored: the icon moves to the edge, where the tip grows out toward the anchor */
+.jtn-toast[data-side] { position: fixed; z-index: 1000; width: max-content; max-width: min(300px, calc(100vw - 16px)); min-height: 0; transform-origin: var(--_ox) var(--_oy); }
+.jtn-toast[data-side] .jtn-drop { position: absolute; }
+.jtn-toast[data-side="top"] { padding-bottom: 23px; }
+.jtn-toast[data-side="bottom"] { padding-top: 23px; }
+.jtn-toast[data-side="right"] { padding-left: 27px; }
+.jtn-toast[data-side="left"] { padding-right: 27px; }
+.jtn-toast[data-side="top"] .jtn-drop { left: calc(var(--_tip) - 16px); bottom: -13px; }
+.jtn-toast[data-side="bottom"] .jtn-drop { left: calc(var(--_tip) - 16px); top: -13px; }
+.jtn-toast[data-side="right"] .jtn-drop { top: calc(var(--_tip) - 16px); left: -13px; }
+.jtn-toast[data-side="left"] .jtn-drop { top: calc(var(--_tip) - 16px); right: -13px; }
+
+/* Corner stacks */
+.jtn-stack { position: fixed; z-index: 1000; width: min(var(--jtn-width, 360px), calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.jtn-stack[data-position^="top"] { top: 16px; }
+.jtn-stack[data-position^="bottom"] { bottom: 16px; }
+.jtn-stack[data-position$="left"] { left: 16px; }
+.jtn-stack[data-position$="right"] { right: 16px; }
+.jtn-stack[data-position$="center"] { left: 50%; translate: -50% 0; }
+.jtn-stack { transition: top .2s, bottom .2s; }
+/* Too narrow for corners: every stack lines up down the middle */
+@media (max-width: 520px) { .jtn-stack[data-position] { left: 16px; right: 16px; width: auto; translate: none; align-items: center; } }
+
+/* Motion */
+.jtn-toast[data-state="open"] { animation: jtn-rise .24s cubic-bezier(.2, .8, .3, 1); }
+.jtn-toast[data-side][data-state="open"] { animation: jtn-grow .3s cubic-bezier(.2, .9, .3, 1.12); }
+.jtn-toast[data-state="closing"] { opacity: 0; transform: translateY(6px); transition: opacity .16s, transform .16s ease-in; }
+.jtn-toast[data-side][data-state="closing"] { transform: scale(.3); }
+@keyframes jtn-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes jtn-grow { from { opacity: 0; transform: scale(.12); } }
+
+/* Reduced motion: nothing moves, but the timer still runs */
+@media (prefers-reduced-motion: reduce) {
+  .jtn-stack { transition: none; }
+  .jtn-toast[data-state], .jtn-toast[data-side][data-state] { animation: none; transform: none; transition: opacity .1s; }
+  .jtn-toast[data-timed] :is(.jtn-level, .jtn-time) { animation-timing-function: steps(1, end); }
+  .jtn-toast[data-type="loading"] :is(.jtn-level, .jtn-time), .jtn-fizz i, .jtn-level::before { animation: none; }
+}
+/* Windows high contrast */
+@media (forced-colors: active) {
+  .jtn-liquid { opacity: 0; }
+  .jtn-icon, .jtn-edge, .jtn-time { stroke: CanvasText; }
+}
+.jtn-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+<script id="toast-2-js">
+/*
+ * Preview of the js-toast-notifier 2.0 design, for the demo page.
+ * This is not the released library: it exists to try the look and the planned API.
+ */
+(() => {
+  const ICONS = {
+    success: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    error: '<path d="M7 7l10 10M17 7L7 17"/>',
+    warning: '<path d="M12 5v9M12 18.5v.01"/>',
+    info: '<path d="M12 11v8M12 5.5v.01"/>',
+    neutral: '<path d="M6 12h12"/>',
+    loading: '',
+  };
+  const CLOSE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  // Half of each droplet, from the tip out to the toast's edge, as Bezier points:
+  // [distance from the tip along the edge, distance past the edge]. The other half
+  // mirrors it. "spread" flows into a long edge; "nose" takes over a short edge whole.
+  const DROP = {
+    tip: 21,
+    spread: (s) => [[2, 21], [3.4, 20], [4.8, 18.2], [6.8, 15.6], [8.7, 12.8], [11, 10], [15.5, 4.6], [s * 0.6, 0], [s, 0]],
+    nose: (d) => [[1.8, 21], [3, 20.2], [4.2, 18.6], [7, 14.7], [10, 11.8], [14, 8.6], [20, 3.8], [d, -4], [d, -18]],
+  };
+  const SHAPES = {
+    drop: DROP,
+    solid: DROP,
+    ring: DROP,
+    teardrop: {
+      tip: 25,
+      spread: (s) => [[0.6, 16.5], [3.6, 14.6], [10.5, 9], [15.5, 5], [s * 0.6, 0], [s, 0]],
+      nose: (d) => [[0.5, 17], [4, 15.4], [11, 10.2], [18, 5], [d, -3], [d, -18]],
+    },
+    bubbles: {
+      tip: 12,
+      spread: (s) => [[12, 12], [15, 0], [s, 0]],
+      nose: (d) => [[15, 12], [d, 3], [d, -18]],
+      beads: [[17.5, 3], [23.25, 1.75]],
+    },
+  };
+  const BLEED = 32; // How far the skin reaches past the toast. Matches .jtn-shadow
+  const CURVE = 0.5523; // Bezier handle length for a quarter circle
+
+  // One closed path around the toast, clockwise from the tip. "u" runs along the
+  // edge that has the tip and "v" points out of the toast, so every side is the same.
+  function outline(width, height, radius, side, tip, shape) {
+    const upright = side === 'top' || side === 'bottom';
+    const length = upright ? width : height;
+    const depth = upright ? height : width;
+    const r = Math.min(radius, width / 2, height / 2);
+    const at = {
+      top: ([u, v]) => [width - u, height + v],
+      bottom: ([u, v]) => [u, -v],
+      right: ([u, v]) => [-v, height - u],
+      left: ([u, v]) => [width + v, u],
+    }[side || 'right'];
+    const print = (points) => points.map((point) => at(point).map((n) => +(n + BLEED).toFixed(2)).join(' ')).join(' ');
+    const middle = !side ? length / 2 : side === 'top' || side === 'right' ? length - tip : tip;
+
+    const half = (sign) => {
+      if (!side) return [[middle, 0], [middle, 0], [middle, 0], [middle, 0]];
+      const room = sign > 0 ? length - middle : middle;
+      const end = room - r >= 18 ? shape.spread(Math.min(32, room - r)) : shape.nose(room);
+      return [[0, shape.tip], ...end].map(([u, v]) => [middle + sign * u, v]);
+    };
+    const out = half(1);
+    const back = half(-1).reverse();
+    const k = r * (1 - CURVE);
+    // A nose already ends on the next edge, so that corner needs no curve
+    const corner = (point, from, a, b, to) => point[1] < 0 ? '' : `L${print([from])}C${print([a, b, to])}`;
+    let path = `M${print([out[0]])}C${print(out.slice(1))}`;
+    path += corner(out.at(-1), [length - r, 0], [length - k, 0], [length, -k], [length, -r]);
+    path += `L${print([[length, r - depth]])}C${print([[length, k - depth], [length - k, -depth], [length - r, -depth]])}`;
+    path += `L${print([[r, -depth]])}C${print([[k, -depth], [0, k - depth], [0, r - depth]])}`;
+    path += back[0][1] < 0 ? `L${print([back[0]])}` : `L${print([[0, -r]])}C${print([[0, -k], [k, 0], [r, 0]])}L${print([back[0]])}`;
+    path += `C${print(back.slice(1))}Z`;
+    let beads = '';
+    for (const [v, size] of (side && shape.beads) || []) {
+      const c = size * CURVE;
+      beads += `M${print([[middle, v + size]])}C${print([
+        [middle + c, v + size], [middle + size, v + c], [middle + size, v],
+        [middle + size, v - c], [middle + c, v - size], [middle, v - size],
+        [middle - c, v - size], [middle - size, v - c], [middle - size, v],
+        [middle - size, v + c], [middle - c, v + size], [middle, v + size],
+      ])}Z`;
+    }
+    return [path, beads];
+  }
+  const SIDES = ['top', 'bottom', 'right', 'left'];
+  const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+  const GAP = 26; // Room for the droplet between the toast and the anchor
+  const MARGIN = 8;
+  const TIP_INSET = 26;
+
+  const clamp = (value, min, max) => Math.max(min, Math.min(value, Math.max(min, max)));
+  const make = (tag, className, text) => {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (text) element.textContent = text;
+    return element;
+  };
+
+  let live;
+  function announce(text) {
+    if (!live) {
+      live = make('div', 'jtn-live');
+      live.setAttribute('role', 'status');
+      document.body.append(live);
+    }
+    live.textContent = text;
+  }
+
+  // Stacks on the same edge can meet when the screen is narrow, whichever notifier
+  // made them. Move each one past any earlier stack that is in its way.
+  function arrange() {
+    for (const edge of ['top', 'bottom']) {
+      const placed = [];
+      for (const stack of document.querySelectorAll(`.jtn-stack[data-position^="${edge}"]`)) {
+        const { left, right, height } = stack.getBoundingClientRect();
+        let offset = 16;
+        if (height) {
+          for (const other of placed) {
+            if (left < other.right && right > other.left) offset = Math.max(offset, other.end + 8);
+          }
+          placed.push({ left, right, end: offset + height });
+        }
+        // Slide a stack that is already showing. A new one starts in its place, so it
+        // never covers its neighbor on the way there
+        const appearing = height && !stack.showing;
+        stack.showing = height > 0;
+        if (appearing) stack.style.transition = 'none';
+        stack.style[edge] = `${offset}px`;
+        if (appearing) {
+          stack.getBoundingClientRect();
+          stack.style.transition = '';
+        }
+      }
+    }
+  }
+
+  class ToastPreview {
+    constructor(options = {}) {
+      this.options = { position: 'bottom-right', timeout: 5000, max: 5, droplet: 'drop', glossy: true, closeButton: true, pauseOnHover: true, ...options };
+      this.open = new Set();
+      this.queue = [];
+      addEventListener('keydown', (e) => { if (e.key === 'Escape') this.open.forEach((toast) => toast.close()); });
+      const follow = () => this.open.forEach((toast) => toast.follow());
+      addEventListener('resize', follow);
+      addEventListener('scroll', follow, true);
+    }
+
+    show(title, options = {}) {
+      const toast = new Toast(this, title, { type: 'neutral', ...this.options, ...options });
+      const stacked = [...this.open].filter((other) => !other.options.anchor).length;
+      if (!toast.options.anchor && stacked >= this.options.max) this.queue.push(toast);
+      else toast.mount();
+      return toast;
+    }
+
+    hide(toast) { toast?.close(); }
+
+    async promise(promise, { loading, success, error }, options) {
+      const toast = this.loading(loading, options);
+      try {
+        const result = await promise;
+        toast.update({ type: 'success', title: success });
+        return result;
+      } catch (reason) {
+        toast.update({ type: 'error', title: error });
+        throw reason;
+      }
+    }
+  }
+  for (const type of ['success', 'error', 'warning', 'info', 'loading']) {
+    ToastPreview.prototype[type] = function (title, options) { return this.show(title, { ...options, type }); };
+  }
+
+  class Toast {
+    constructor(notifier, title, options) {
+      this.notifier = notifier;
+      this.options = { ...options, title };
+      this.element = this.build();
+    }
+
+    build() {
+      const { droplet, glossy, color, className, action, closeButton, pauseOnHover } = this.options;
+      const style = droplet in SHAPES ? droplet : 'drop';
+      const root = make('div', `jtn-toast ${className || ''}`.trim());
+      root.dataset.drop = style;
+      this.shape = SHAPES[style];
+      if (color) root.style.setProperty('--_c', color);
+      if (!pauseOnHover) root.dataset.noPause = '';
+      if (!glossy) root.dataset.flat = '';
+
+      const skin = make('div', 'jtn-shadow');
+      skin.setAttribute('aria-hidden', 'true');
+      skin.innerHTML = '<div class="jtn-skin"><div class="jtn-liquid"><div class="jtn-level"></div>'
+        + (style === 'bubbles' ? '<div class="jtn-fizz"><i></i><i></i><i></i><i></i></div>' : '')
+        + '</div><svg class="jtn-edge"><path/>'
+        + (style === 'bubbles' ? '<path class="jtn-beads"/>' : '')
+        + (style === 'ring' ? '<path class="jtn-time" pathLength="1"/>' : '')
+        + '</svg></div>';
+      const drop = make('div', 'jtn-drop');
+      drop.setAttribute('aria-hidden', 'true');
+      drop.innerHTML = '<svg class="jtn-icon" viewBox="0 0 24 24"></svg>';
+      this.body = make('div', 'jtn-body');
+      root.append(skin, drop, this.body);
+
+      if (action) {
+        this.action = make('button', 'jtn-action', action.label);
+        this.action.type = 'button';
+        this.action.onclick = () => { this.close(); action.onClick?.(); };
+        root.append(this.action);
+      }
+      if (closeButton) {
+        const close = make('button', 'jtn-close');
+        close.type = 'button';
+        close.setAttribute('aria-label', 'Dismiss');
+        close.innerHTML = CLOSE;
+        close.onclick = () => this.close();
+        root.append(close);
+      }
+      root.addEventListener('animationend', (e) => { if (e.animationName.startsWith('jtn-time')) this.close(); });
+      return root;
+    }
+
+    fill() {
+      const { type, title, description, timeout } = this.options;
+      const root = this.element;
+      root.dataset.type = type;
+      root.querySelector('.jtn-icon').innerHTML = ICONS[type] ?? '';
+      const parts = [make('div', 'jtn-title', title)];
+      if (description) {
+        parts.push(make('div', 'jtn-desc', description));
+        if (this.action) parts.push(this.action);
+      }
+      this.body.replaceChildren(...parts);
+      root.toggleAttribute('data-timed', type !== 'loading' && timeout > 0);
+      root.style.setProperty('--_timeout', `${timeout}ms`);
+      announce([title, description].filter(Boolean).join('. '));
+    }
+
+    mount() {
+      const { notifier, element, options } = this;
+      if (this.closed) return;
+      notifier.open.add(this);
+      this.fill();
+      if (options.anchor) document.body.append(element);
+      else {
+        const position = options.position;
+        let stack = document.querySelector(`.jtn-stack[data-position="${position}"]`);
+        if (!stack) {
+          stack = make('div', 'jtn-stack');
+          stack.dataset.position = position;
+          document.body.append(stack);
+        }
+        // The newest toast is always nearest the edge
+        stack[position.startsWith('top') ? 'prepend' : 'append'](element);
+      }
+      this.follow();
+      // The outline is drawn to size, so draw it again when the text or font changes
+      this.resized = new ResizeObserver(() => this.follow());
+      this.resized.observe(element);
+      element.dataset.state = 'open';
+    }
+
+    update(changes) {
+      Object.assign(this.options, changes);
+      if (this.closed || !this.element.isConnected) return;
+      this.fill();
+      this.follow();
+    }
+
+    close() {
+      if (this.closed) return;
+      this.closed = true;
+      this.element.dataset.state = 'closing';
+      this.element.dispatchEvent(new CustomEvent('toastClosed'));
+      setTimeout(() => {
+        const { notifier } = this;
+        this.resized?.disconnect();
+        this.element.remove();
+        arrange();
+        notifier.open.delete(this);
+        notifier.queue.shift()?.mount();
+      }, 180);
+    }
+
+    follow() {
+      const { anchor, position } = this.options;
+      if (!anchor) {
+        this.draw();
+        return arrange();
+      }
+      const root = this.element;
+      const a = anchor.getBoundingClientRect();
+      const viewWidth = document.documentElement.clientWidth;
+      const viewHeight = innerHeight;
+      const room = { top: a.top, bottom: viewHeight - a.bottom, left: a.left, right: viewWidth - a.right };
+      const needs = (side) => {
+        root.dataset.side = side; // Padding depends on the side, so measure with it set
+        return (side === 'top' || side === 'bottom' ? root.offsetHeight : root.offsetWidth) + GAP + MARGIN;
+      };
+      const wanted = SIDES.includes(position) ? position : 'top';
+      const side = [wanted, OPPOSITE[wanted], ...SIDES].find((name) => room[name] >= needs(name)) || (room.top > room.bottom ? 'top' : 'bottom');
+      root.dataset.side = side;
+
+      const width = root.offsetWidth;
+      const height = root.offsetHeight;
+      const centerX = a.left + a.width / 2;
+      const centerY = a.top + a.height / 2;
+      let x, y, tip, originX, originY;
+      if (side === 'top' || side === 'bottom') {
+        x = clamp(centerX - width / 2, MARGIN, viewWidth - width - MARGIN);
+        y = side === 'top' ? a.top - GAP - height : a.bottom + GAP;
+        tip = originX = clamp(centerX - x, TIP_INSET, width - TIP_INSET);
+        originY = side === 'top' ? height + GAP : -GAP;
+      } else {
+        y = clamp(centerY - height / 2, MARGIN, viewHeight - height - MARGIN);
+        x = side === 'left' ? a.left - GAP - width : a.right + GAP;
+        tip = originY = height < TIP_INSET * 2 ? height / 2 : clamp(centerY - y, TIP_INSET, height - TIP_INSET);
+        originX = side === 'left' ? width + GAP : -GAP;
+      }
+      root.style.left = `${x}px`;
+      root.style.top = `${y}px`;
+      root.style.setProperty('--_tip', `${tip}px`);
+      root.style.setProperty('--_ox', `${originX}px`);
+      root.style.setProperty('--_oy', `${originY}px`);
+      this.draw(side, tip);
+    }
+
+    draw(side, tip) {
+      const root = this.element;
+      const width = root.offsetWidth;
+      const height = root.offsetHeight;
+      const { borderTopLeftRadius, direction } = getComputedStyle(root);
+      const [path, beads] = outline(width, height, parseFloat(borderTopLeftRadius) || 0, side, tip, this.shape);
+      if (path === this.path) return;
+      this.path = path;
+      root.querySelectorAll('.jtn-edge path').forEach((line) => line.setAttribute('d', line.matches('.jtn-beads') ? beads : path));
+
+      // The icon's center, and where the liquid is when full and empty
+      const drop = root.querySelector('.jtn-drop');
+      const x = drop.offsetLeft + 16;
+      const y = drop.offsetTop + 16;
+      const full = side ? (side === 'bottom' ? -11 : y - 9) : height * 0.26;
+      const empty = side ? (side === 'top' ? height + this.shape.tip + 2 : y + 22) : height + 2;
+      const pool = side === 'bottom' ? y - 9 : y + 9;
+      const values = { '--_x': x, '--_y': y, '--_pool': pool, '--_full': full, '--_empty': empty };
+      for (const name in values) root.style.setProperty(name, `${(values[name] + BLEED).toFixed(1)}px`);
+      // The two empty corners keep the clip's bounds clear of the shape. Without them, Chrome
+      // lets a line of liquid through along the edge at screen scales like 150%
+      const corners = `M0 0h0M${width + BLEED * 2} ${height + BLEED * 2}h0`;
+      root.style.setProperty('--_outline', `path("${path}${beads}${corners}")`);
+      root.style.setProperty('--_away', direction === 'rtl' ? 'left' : 'right');
+    }
+  }
+
+  window.ToastPreview = ToastPreview;
+})();
+</script>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#eaf1f5, #0f1a22);
+  --panel: light-dark(#ffffff, #182630);
+  --ink: light-dark(#12222e, #e8f0f4);
+  --soft: light-dark(#4a5d6b, #a3b6c2);
+  --line: light-dark(#c6d3dc, #334754);
+  --well: light-dark(#d3e0e9, #1d2f3b);
+  --liquid: #12b886;
+  --display: "Gabarito Variable", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 5.4vw, 4.1rem); font-weight: 700; letter-spacing: -.02em; }
+h2 { font-size: 2rem; font-weight: 650; letter-spacing: -.01em; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+p { margin: 0; max-width: 62ch; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Top bar */
+.bar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding-block: 20px; }
+.brand { font: 650 1.1rem var(--display); display: flex; align-items: center; gap: 8px; margin-right: auto; text-decoration: none; }
+.brand svg { width: 20px; height: 24px; fill: var(--liquid); transition: fill .3s; }
+.bar nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.bar nav a { text-decoration: none; }
+.bar nav a:hover { text-decoration: underline; }
+
+.mode { display: flex; align-items: center; gap: 8px; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 5px 12px 5px 10px; cursor: pointer; }
+.mode:hover { border-color: var(--soft); }
+.mode svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width: 640px) { .mode { order: 1; } .bar nav { order: 2; flex-basis: 100%; } }
+
+/* Hero: words and controls on the left, the drop and its code on the right */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 64px; padding-block: 28px 72px; grid-template-areas: "intro side" "controls side"; grid-template-rows: auto 1fr; }
+.side { grid-area: side; align-self: start; position: sticky; top: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.intro { grid-area: intro; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+.intro p { font-size: 1.12rem; color: var(--soft); max-width: 46ch; }
+.controls { grid-area: controls; display: grid; gap: 18px; align-content: start; }
+.stage { display: grid; place-items: center; padding-bottom: 12px; }
+.code-area { min-width: 0; }
+
+.drop { width: 310px; aspect-ratio: 100 / 130; position: relative; }
+.drop-shape { position: absolute; inset: 0; overflow: hidden; background: var(--well); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'%3E%3Cpath d='M50 0c6 24 48 44 48 82a48 48 0 1 1-96 0c0-38 42-58 48-82z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.liquid { position: absolute; inset: 0; translate: 0 88%; background: var(--liquid); transition: background-color .3s; }
+.liquid::before { content: ""; position: absolute; left: -120px; right: -120px; bottom: 100%; margin-bottom: -1px; height: 12px; background: inherit; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' preserveAspectRatio='none' viewBox='0 0 120 12'%3E%3Cpath d='M0 6c20-8 40-8 60 0s40 8 60 0v6H0z'/%3E%3C/svg%3E") 0 0 / 120px 12px repeat-x; }
+.running .liquid::before { animation: ripple 2.4s linear infinite; }
+@keyframes ripple { to { transform: translateX(120px); } }
+#show { position: absolute; left: 50%; top: 64%; translate: -50% -50%; white-space: nowrap; background: var(--panel); color: var(--ink); border: 0; border-radius: 12px; padding: 14px 22px; font: 600 1.1rem var(--display); cursor: pointer; }
+#show:active { scale: .97; }
+
+/* Controls */
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend, .label { font-weight: 550; padding: 0; margin-bottom: 6px; font-size: .95rem; display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips label { position: relative; cursor: pointer; }
+.chips input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.chips span { display: block; padding: 6px 13px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line); font-size: .95rem; }
+.chips label:hover span { border-color: var(--soft); }
+.chips input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--page); }
+.chips input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.where { display: grid; gap: 14px; }
+.screen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 420px; }
+.screen span { text-align: center; padding-inline: 4px; white-space: nowrap; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+input[type=checkbox], input[type=range] { accent-color: var(--ink); }
+input[type=checkbox] { width: 18px; height: 18px; margin: 0; }
+input[type=text], select { width: 100%; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; }
+.pair { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+input[type=range] { width: 100%; height: 40px; margin: 0; }
+
+/* Code */
+.code { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+pre { margin: 0; padding: 16px 18px; overflow-x: auto; font: .875rem/1.65 var(--mono); tab-size: 2; }
+.code pre { padding-right: 84px; }
+pre code { font: inherit; }
+.copy { position: absolute; top: 9px; right: 9px; font: inherit; font-size: .875rem; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+.copy:hover { border-color: var(--soft); }
+p code, td code, li code { font: .9em var(--mono); background: var(--well); border-radius: 5px; padding: 2px 5px; overflow-wrap: anywhere; }
+
+/* Sections */
+section { padding-block: 56px; border-top: 1px solid var(--line); }
+.head { display: grid; gap: 10px; margin-bottom: 28px; }
+.head p { color: var(--soft); }
+.recipe { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 12px 40px; padding-block: 22px; border-top: 1px solid var(--line); }
+.recipe:first-of-type { border-top: 0; padding-top: 0; }
+.recipe > div:first-child { display: grid; gap: 8px; align-content: start; justify-items: start; }
+.recipe p { color: var(--soft); }
+.run { margin-top: 4px; font: 600 1rem var(--display); color: var(--page); background: var(--ink); border: 0; border-radius: 9px; padding: 8px 18px; cursor: pointer; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
+.two > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 11px 20px 11px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; }
+td:last-child, th:last-child { padding-right: 0; }
+td:first-child code { white-space: nowrap; }
+.sub { margin: 44px 0 12px; }
+.note { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 16px 18px; max-width: none; margin-top: 24px; }
+ul { margin: 0; padding-left: 1.2em; max-width: 68ch; display: grid; gap: 6px; }
+footer { border-top: 1px solid var(--line); padding-block: 28px 48px; color: var(--soft); }
+
+.hint { font-size: .95rem; color: var(--soft); margin-top: 8px; }
+[hidden] { display: none !important; }
+
+/* Used by the 2.0 theme example */
+.billing { --jtn-surface: #0f2747; --jtn-text: #eaf2ff; }
+
+/* Used by the gradient example */
+.sunset { background-image: linear-gradient(120deg, #7b2ff7, #c2255c); }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "drop" "controls" "code"; grid-template-rows: none; padding-top: 12px; }
+  .side { display: contents; }
+  .stage { grid-area: drop; padding-block: 8px 20px; }
+  .code-area { grid-area: code; }
+  .drop { width: 230px; }
+  .recipe, .two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .wrap { padding-inline: 18px; }
+  .bar nav { column-gap: 14px; }
+  .screen span { font-size: .875rem; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .options thead { display: none; }
+  .options tr { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+  .options td { border: 0; padding: 0; }
+  .options td:last-child { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .running .liquid::before { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="#top"><svg viewBox="0 0 24 29" aria-hidden="true"><path d="M12 0l8.5 8.5a12 12 0 1 1-17 0z"/></svg>JS Toast Notifier</a>
+    <nav aria-label="Page">
+      <a href="#examples">Examples</a>
+      <a href="#install">Install</a>
+      <a href="#reference">Reference</a>
+      <a href="https://github.com/pandeyAmit4/js-toast-notifier">GitHub</a>
+      <a href="https://www.npmjs.com/package/js-toast-notifier">npm</a>
+    </nav>
+    <button class="mode" id="mode" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/><path class="moon" d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2z"/></svg>
+      <span id="mode-label"></span>
+    </button>
+  </header>
+
+  <main id="top">
+    <div class="hero">
+      <div class="intro">
+        <h1>Toasts that point at what changed</h1>
+        <p>Attach a notification to any element, or stack them in a corner of the screen. Plain JavaScript, no dependencies.</p>
+        <div class="code"><pre><code>npm install js-toast-notifier</code></pre></div>
+      </div>
+
+      <div class="side">
+      <div class="stage">
+        <div class="drop" id="drop">
+          <div class="drop-shape"><div class="liquid" id="liquid"></div></div>
+          <button id="show" type="button">Show toast</button>
+        </div>
+      </div>
+
+      <div class="code-area"><div class="code"><pre><code id="code"></code></pre></div></div>
+      </div>
+
+      <form class="controls" id="controls">
+        <fieldset>
+          <legend>Version</legend>
+          <div class="chips">
+            <label><input type="radio" name="version" value="2" checked><span>2.0 preview</span></label>
+            <label><input type="radio" name="version" value="1"><span>1.x, on npm now</span></label>
+          </div>
+          <p class="hint" data-for="2">2.0 isn’t released yet. Installing from npm gives you 1.x.</p>
+          <p class="hint" id="missing" role="status" hidden>1.x couldn’t load from the CDN. Check your connection, then reload the page.</p>
+        </fieldset>
+        <fieldset data-for="2">
+          <legend>Droplet</legend>
+          <div class="chips">
+            <label><input type="radio" name="droplet" value="drop" checked><span>Drop</span></label>
+            <label><input type="radio" name="droplet" value="teardrop"><span>Teardrop</span></label>
+            <label><input type="radio" name="droplet" value="solid"><span>Solid</span></label>
+            <label><input type="radio" name="droplet" value="ring"><span>Ring</span></label>
+            <label><input type="radio" name="droplet" value="bubbles"><span>Bubbles</span></label>
+          </div>
+        </fieldset>
+        <div class="where">
+          <fieldset>
+            <legend>On the button</legend>
+            <div class="chips">
+              <label><input type="radio" name="where" value="anchor:top" checked><span>Top</span></label>
+              <label><input type="radio" name="where" value="anchor:right"><span>Right</span></label>
+              <label><input type="radio" name="where" value="anchor:bottom"><span>Bottom</span></label>
+              <label><input type="radio" name="where" value="anchor:left"><span>Left</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Or on the screen</legend>
+            <div class="chips screen">
+              <label><input type="radio" name="where" value="top-left"><span>Top left</span></label>
+              <label><input type="radio" name="where" value="top-center"><span>Top center</span></label>
+              <label><input type="radio" name="where" value="top-right"><span>Top right</span></label>
+              <label><input type="radio" name="where" value="bottom-left"><span>Bottom left</span></label>
+              <label><input type="radio" name="where" value="bottom-center"><span>Bottom center</span></label>
+              <label><input type="radio" name="where" value="bottom-right"><span>Bottom right</span></label>
+            </div>
+          </fieldset>
+        </div>
+        <fieldset>
+          <legend>Type</legend>
+          <div class="chips">
+            <label><input type="radio" name="type" value="success" checked><span>Success</span></label>
+            <label><input type="radio" name="type" value="error"><span>Error</span></label>
+            <label><input type="radio" name="type" value="warning"><span>Warning</span></label>
+            <label><input type="radio" name="type" value="info"><span>Info</span></label>
+            <label data-for="2"><input type="radio" name="type" value="neutral"><span>Neutral</span></label>
+            <label data-for="2"><input type="radio" name="type" value="loading"><span>Loading</span></label>
+            <label data-for="1"><input type="radio" name="type" value="light"><span>Light</span></label>
+            <label data-for="1"><input type="radio" name="type" value="dark"><span>Dark</span></label>
+          </div>
+        </fieldset>
+        <div class="pair">
+          <div><label class="label" for="message">Message</label><input type="text" id="message" name="message" value="Changes saved" maxlength="120" autocomplete="off"></div>
+          <div><label class="label" for="seconds">Closes after <output id="seconds-out" for="seconds">5 seconds</output></label><input type="range" id="seconds" name="seconds" min="1" max="11" value="5"></div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" name="showCloseButton" checked> Close button</label>
+          <label data-for="1"><input type="checkbox" name="showProgress" checked> Progress bar</label>
+          <label><input type="checkbox" name="pauseOnHover" checked> Pause on hover</label>
+          <label data-for="2"><input type="checkbox" name="glossy" checked> Glossy liquid</label>
+          <label data-for="2"><input type="checkbox" name="action"> Undo button</label>
+        </div>
+      </form>
+
+    </div>
+
+    <section id="examples">
+      <div class="head"><h2>Examples</h2><p>Each button runs exactly the code beside it. <span data-for="2">These use the planned 2.0 API.</span></p></div>
+
+      <div data-for="2">
+      <div class="recipe">
+        <div><h3>Follow a task to its result</h3><p>One toast goes from loading to done, without being replaced.</p><button class="run" type="button">Save</button></div>
+        <div class="code"><pre><code>toast.promise(save(), {
+  loading: 'Saving…',
+  success: 'Saved',
+  error: 'Couldn’t save'
+});</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Offer an action</h3><p>Give people a way back.</p><button class="run" type="button">Archive</button></div>
+        <div class="code"><pre><code>toast.show('Conversation archived', {
+  action: { label: 'Undo', onClick: () =&gt; toast.success('Conversation restored') }
+});</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Explain what happened</h3><p>Add a description. The action moves under the text.</p><button class="run" type="button">Upload</button></div>
+        <div class="code"><pre><code>toast.error('Upload failed', {
+  description: 'The file is over the 25 MB limit.',
+  action: { label: 'Choose another' },
+  timeout: 0
+});</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Limit how many show at once</h3><p>Extra toasts wait and appear as others close.</p><button class="run" type="button">Show four</button></div>
+        <div class="code"><pre><code>const limited = new ToastNotifier({
+  max: 2,
+  position: 'bottom-center',
+  timeout: 1500
+});
+for (const step of ['Packed', 'Shipped', 'On its way', 'Delivered']) {
+  limited.info(step);
+}</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Use your own color</h3><p>One color is enough. The liquid, tint and icon are mixed from it.</p><button class="run" type="button">Show it</button></div>
+        <div class="code"><pre><code>toast.success('Upgraded to Pro', { color: '#c800c8', droplet: 'teardrop' });</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Theme it with CSS</h3><p>Set variables on the page, a section or a class.</p><button class="run" type="button">Show it</button></div>
+        <div class="code"><pre><code>// .billing { --jtn-surface: #0f2747; --jtn-text: #eaf2ff; }
+toast.info('Invoice sent', { className: 'billing', droplet: 'ring' });</code></pre></div>
+      </div>
+      </div>
+
+      <div data-for="1">
+
+      <div class="recipe">
+        <div><h3>Wait for something to finish</h3><p>Keep a toast open while you work, then swap it for the result.</p><button class="run" type="button">Save</button></div>
+        <div class="code"><pre><code>const saving = await toast.show('Saving…', { timeout: 0 });
+await save();
+toast.hide(saving);
+toast.success('Saved');</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Limit how many show at once</h3><p>Extra toasts wait and appear as others close.</p><button class="run" type="button">Show four</button></div>
+        <div class="code"><pre><code>const limited = new ToastNotifier({
+  maxConcurrentToasts: 2,
+  position: 'bottom-center',
+  timeout: 1500
+});
+for (const step of ['Packed', 'Shipped', 'On its way', 'Delivered']) {
+  limited.info(step);
+}</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Use your own colors</h3><p>Pass a theme for one toast, or to the constructor for all of them.</p><button class="run" type="button">Show it</button></div>
+        <div class="code"><pre><code>toast.show('Welcome aboard', {
+  icon: '⚓',
+  theme: { backgroundColor: '#0b3954', textColor: '#e0fbfc' }
+});</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Style it with CSS</h3><p>Add a class and write the rest in your stylesheet.</p><button class="run" type="button">Show it</button></div>
+        <div class="code"><pre><code>// .sunset {
+//   background-image: linear-gradient(120deg, #7b2ff7, #c2255c);
+// }
+toast.show('Your trial ends tonight', {
+  customClass: 'sunset',
+  theme: { backgroundColor: '#7b2ff7', textColor: '#ffffff' }
+});</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Change the progress bar</h3><p>Set its height and colors.</p><button class="run" type="button">Show it</button></div>
+        <div class="code"><pre><code>toast.show('Undo is available for 8 seconds', {
+  timeout: 8000,
+  theme: 'dark',
+  progressHeight: '8px',
+  progressColor: '#ffd43b',
+  progressBackground: 'rgba(255, 255, 255, 0.15)'
+});</code></pre></div>
+      </div>
+      <div class="recipe">
+        <div><h3>Add movement</h3><p><code>pulse-animation</code> and <code>slide-animation</code> are built in, or name a class of your own.</p><button class="run" type="button">Show it</button></div>
+        <div class="code"><pre><code>toast.warning('Your session ends in 5 minutes', {
+  animationClass: 'pulse-animation'
+});</code></pre></div>
+      </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="head"><h2>Install</h2><p>This installs 1.x, the current release.</p></div>
+      <div class="two">
+        <div><h3>With a bundler</h3>
+          <div class="code"><pre><code>import ToastNotifier from 'js-toast-notifier';
+import 'js-toast-notifier/dist/toast.css';
+
+const toast = new ToastNotifier();
+toast.success('Changes saved');</code></pre></div></div>
+        <div><h3>From a CDN</h3>
+          <div class="code"><pre><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-toast-notifier@1/dist/index.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/js-toast-notifier@1/dist/index.umd.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const toast = new ToastNotifier();
+  toast.success('Changes saved');
+&lt;/script&gt;</code></pre></div></div>
+      </div>
+    </section>
+
+    <section id="reference">
+      <div class="head"><h2>Reference for 1.x</h2><p>Pass options to the constructor to set defaults, or to a single call to override them.</p></div>
+      <table class="options">
+        <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>position</code></td><td><code>'top-right'</code></td><td>Where on the screen: <code>top</code> or <code>bottom</code>, then <code>-left</code>, <code>-center</code> or <code>-right</code>. With an anchor: <code>top</code>, <code>right</code>, <code>bottom</code> or <code>left</code>.</td></tr>
+          <tr><td><code>anchor</code></td><td>None</td><td>The element to attach to, or a function that returns it.</td></tr>
+          <tr><td><code>preferredAnchorPosition</code></td><td><code>'top'</code></td><td>The side to use when an anchored toast has no <code>position</code>. It flips if there is no room.</td></tr>
+          <tr><td><code>timeout</code></td><td><code>5000</code></td><td>Milliseconds before it closes. <code>0</code> keeps it open.</td></tr>
+          <tr><td><code>maxConcurrentToasts</code></td><td><code>5</code></td><td>Most toasts open at once. The rest wait. <code>0</code> removes the limit.</td></tr>
+          <tr><td><code>type</code></td><td><code>'default'</code></td><td><code>success</code>, <code>error</code>, <code>warning</code>, <code>info</code>, <code>neutral</code>, <code>highContrast</code>, <code>positive</code>, <code>negative</code>, a light version such as <code>successLight</code>, or <code>accentBlue</code>, <code>accentPink</code>, <code>accentPurple</code>, <code>accentTeal</code>.</td></tr>
+          <tr><td><code>theme</code></td><td><code>'light'</code></td><td><code>'light'</code>, <code>'dark'</code>, or an object with <code>backgroundColor</code>, <code>textColor</code>, <code>iconColor</code> and <code>boxShadow</code>.</td></tr>
+          <tr><td><code>icon</code></td><td>By type</td><td>HTML for the icon, such as an SVG or emoji.</td></tr>
+          <tr><td><code>showCloseButton</code></td><td><code>true</code></td><td>Shows the close button.</td></tr>
+          <tr><td><code>pauseOnHover</code></td><td><code>true</code></td><td>Stops the timer while the pointer is over the toast.</td></tr>
+          <tr><td><code>showProgress</code></td><td><code>true</code></td><td>Shows the progress bar.</td></tr>
+          <tr><td><code>progressHeight</code></td><td><code>'4px'</code></td><td>Height of the progress bar.</td></tr>
+          <tr><td><code>progressColor</code>, <code>progressBackground</code></td><td>White tints</td><td>Colors of the progress bar.</td></tr>
+          <tr><td><code>customClass</code></td><td>None</td><td>Class names for the toast.</td></tr>
+          <tr><td><code>customContainerClass</code></td><td>None</td><td>Class names for the container that holds stacked toasts.</td></tr>
+          <tr><td><code>animationClass</code></td><td>None</td><td>A class that animates the toast.</td></tr>
+          <tr><td><code>safeMargin</code></td><td><code>20</code></td><td>Smallest gap in pixels between an anchored toast and the sides of the screen.</td></tr>
+          <tr><td><code>role</code>, <code>'aria-live'</code></td><td><code>'status'</code>, <code>'polite'</code></td><td>How screen readers announce it. Errors use <code>'assertive'</code>.</td></tr>
+        </tbody>
+      </table>
+      <p class="note"><strong>Messages and icons are rendered as HTML.</strong> Escape any text that comes from users before you pass it in.</p>
+
+      <h3 class="sub">Methods</h3>
+      <table>
+        <thead><tr><th scope="col">Method</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>show(message, options)</code></td><td>Shows a toast. Returns a promise for its element.</td></tr>
+          <tr><td><code>success</code>, <code>error</code>, <code>warning</code>, <code>info</code></td><td>The same, with the type set.</td></tr>
+          <tr><td><code>hide(toast)</code></td><td>Closes a toast. Takes the element or the promise.</td></tr>
+          <tr><td><code>destroy()</code></td><td>Removes every toast this instance made, and its listeners.</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="sub">Events</h3>
+      <div class="code"><pre><code>document.addEventListener('toastOpened', (e) =&gt; {
+  const { toast, message, options } = e.detail;
+});
+document.addEventListener('toastClosed', (e) =&gt; {
+  const { toast } = e.detail;
+});</code></pre></div>
+
+      <h3 class="sub">Accessibility</h3>
+      <ul>
+        <li>Toasts are announced by screen readers and never take keyboard focus.</li>
+        <li>Escape closes every open toast.</li>
+        <li>Movement is removed for people who ask their system for less of it.</li>
+        <li>Built-in colors have at least 4.5:1 text contrast.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>MIT licensed. Made by <a href="https://github.com/pandeyAmit4">Amit Pandey</a>. Found a problem? <a href="https://github.com/pandeyAmit4/js-toast-notifier/issues">Open an issue</a>.</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// 1.x comes from a CDN. If that is blocked or offline, 2.0 still works
+const toasts = { 1: window.ToastNotifier && new ToastNotifier(), 2: new ToastPreview() };
+const form = $('controls'), button = $('show'), drop = $('drop'), liquid = $('liquid');
+const LIQUID = { success: '#12b886', error: '#f4483c', warning: '#ffab00', info: '#3b82f6', light: '#8fb3c7', dark: '#51697a', neutral: '#8593a6', loading: '#8593a6' };
+const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const quote = (text) => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+
+function read() {
+  const data = new FormData(form);
+  const version = data.get('version');
+  const seconds = Number(data.get('seconds'));
+  const where = data.get('where');
+  const type = data.get('type');
+  const options = {};
+  if (where.startsWith('anchor:')) {
+    options.anchor = button;
+    options.position = where.slice(7);
+  } else if (where !== (version === '1' ? 'top-right' : 'bottom-right')) options.position = where;
+  if (seconds > 10) options.timeout = 0;
+  else if (seconds !== 5) options.timeout = seconds * 1000;
+  if (!data.has('pauseOnHover')) options.pauseOnHover = false;
+
+  let message = data.get('message').trim() || 'Changes saved';
+  if (version === '1') {
+    message = escapeHtml(message); // 1.x renders messages as HTML
+    if (type === 'dark') options.theme = 'dark';
+    for (const name of ['showCloseButton', 'showProgress']) if (!data.has(name)) options[name] = false;
+  } else {
+    if (data.get('droplet') !== 'drop') options.droplet = data.get('droplet');
+    if (!data.has('glossy')) options.glossy = false;
+    if (!data.has('showCloseButton')) options.closeButton = false;
+    if (data.has('action')) options.action = { label: 'Undo' };
+  }
+  return { version, type, options, message, method: ['light', 'dark', 'neutral'].includes(type) ? 'show' : type };
+}
+
+const literal = (value) => value === button ? 'button' : typeof value === 'string' ? quote(value) : typeof value === 'object' ? `{ label: ${quote(value.label)} }` : value;
+function writeCode() {
+  const { version, method, message, options } = read();
+  const lines = Object.entries(options).map(([key, value]) => `  ${key}: ${literal(value)}`);
+  const note = version === '2' ? '// 2.0 preview, not on npm yet\n' : '';
+  $('code').textContent = `${note}toast.${method}(${quote(message)}${lines.length ? `, {\n${lines.join(',\n')}\n}` : ''});`;
+  const seconds = Number(form.seconds.value);
+  $('seconds-out').textContent = seconds > 10 ? 'never' : seconds === 1 ? '1 second' : `${seconds} seconds`;
+}
+
+// The drop fills when a toast opens and drains with its timer
+let current, drain;
+async function show() {
+  const { version, type, method, message, options } = read();
+  if (current) current.hide();
+  if (!toasts[version]) return;
+  const shown = await toasts[version][method](message, options);
+  const element = version === '1' ? shown : shown?.element;
+  if (!element) return;
+  const mine = current = { hide: () => toasts[version].hide(shown) };
+  document.documentElement.style.setProperty('--liquid', LIQUID[type]);
+  const timeout = type === 'loading' ? 0 : options.timeout ?? 5000;
+  drain?.cancel();
+  const run = drain = liquid.animate([{ translate: '0 24%' }, { translate: '0 88%' }], { duration: timeout || 1, fill: 'forwards' });
+  if (!timeout) run.pause();
+  drop.classList.toggle('running', timeout > 0);
+  if (options.pauseOnHover !== false && timeout) {
+    element.addEventListener('mouseenter', () => { run.pause(); drop.classList.remove('running'); });
+    element.addEventListener('mouseleave', () => { if (current === mine) { run.play(); drop.classList.add('running'); } });
+  }
+  element.addEventListener('toastClosed', () => {
+    if (current !== mine) return;
+    current = null;
+    run.cancel();
+    drop.classList.remove('running');
+  });
+}
+
+// Only the controls and examples for the chosen version are on show
+function applyVersion() {
+  const { version } = form;
+  document.querySelectorAll('[data-for]').forEach((part) => { part.hidden = part.dataset.for !== version.value; });
+  if (form.querySelector('[name=type]:checked').closest('[hidden]')) form.type.value = 'success';
+  $('missing').hidden = Boolean(toasts[version.value]);
+}
+form.version.forEach((choice) => choice.addEventListener('change', () => {
+  applyVersion();
+  writeCode();
+  // Embedded previews have no address to change
+  if (/^(https?|file):/.test(location.protocol)) history.replaceState(null, '', `?version=${choice.value}${location.hash}`);
+}));
+
+// Enter in the message box fires change and submit together. Show one toast, not two
+let frame;
+const queueShow = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(show); };
+button.addEventListener('click', queueShow);
+form.addEventListener('input', writeCode);
+form.addEventListener('change', queueShow);
+form.addEventListener('submit', (e) => { e.preventDefault(); queueShow(); });
+
+// Examples run the code that is on the page
+const AsyncFunction = (async () => {}).constructor;
+const save = () => new Promise((resolve) => setTimeout(resolve, 1500));
+document.querySelectorAll('.recipe').forEach((recipe) => {
+  const run = new AsyncFunction('toast', 'ToastNotifier', 'save', recipe.querySelector('code:not(p code)').textContent);
+  const old = recipe.closest('[data-for]').dataset.for === '1';
+  const start = recipe.querySelector('.run');
+  start.disabled = !toasts[old ? 1 : 2];
+  start.addEventListener('click', () => run(toasts[old ? 1 : 2], old ? ToastNotifier : ToastPreview, save));
+});
+
+document.querySelectorAll('.code').forEach((block) => {
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'copy';
+  copy.textContent = 'Copy';
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(block.querySelector('code').textContent);
+      copy.textContent = 'Copied';
+    } catch {
+      getSelection().selectAllChildren(block.querySelector('code'));
+      copy.textContent = 'Selected';
+    }
+    setTimeout(() => { copy.textContent = 'Copy'; }, 1600);
+  });
+  block.append(copy);
+});
+
+// Light and dark. Follows the system until someone picks one
+const root = document.documentElement, systemDark = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => root.style.colorScheme ? root.style.colorScheme === 'dark' : systemDark.matches;
+function labelMode() {
+  const dark = isDark();
+  $('mode-label').textContent = dark ? 'Light mode' : 'Dark mode';
+  $('mode').querySelector('.sun').style.display = dark ? '' : 'none';
+  $('mode').querySelector('.moon').style.display = dark ? 'none' : '';
+}
+$('mode').addEventListener('click', () => {
+  root.style.colorScheme = isDark() ? 'light' : 'dark';
+  try { localStorage.setItem('color-scheme', root.style.colorScheme); } catch {}
+  labelMode();
+});
+systemDark.addEventListener('change', labelMode);
+labelMode();
+
+// ?version=1 opens the page on 1.x, so either version can be linked to
+if (new URLSearchParams(location.search).get('version') === '1') form.version.value = '1';
+applyVersion();
+writeCode();
+// One toast on arrival, once the fonts are in and the button has settled
+document.fonts.ready.then(() => { if (scrollY < 100) show(); });
+</script>
+</body>
 </html>

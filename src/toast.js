@@ -1,14 +1,16 @@
 import { defaultIcons } from "./constants"
 import { typeThemes, defaultThemes } from "./themes"
 
+let nextId = 0
+
 export function createToast(message, options) {
 	const toast = document.createElement("div")
 	const theme = getTheme(options)
 	const type = options.type || "default"
 
 	toast.className = `toast ${options.customClass || ""}`
-	toast.setAttribute("role", "status") // Change from "alert" to "status" for non-critical messages
-	toast.setAttribute("aria-live", options.type === "error" ? "assertive" : "polite")
+	toast.setAttribute("role", options.role || "status")
+	toast.setAttribute("aria-live", options["aria-live"] || (options.type === "error" ? "assertive" : "polite"))
 	toast.setAttribute("aria-atomic", "true")
 
 	// Add more descriptive labels based on type
@@ -20,13 +22,10 @@ export function createToast(message, options) {
 		default: "Notification"
 	}
 
-	const typeLabel = toastTypeLabel[options.type || "default"]
-	toast.setAttribute("aria-label", `${typeLabel}: ${message}`)
-
 	if (options.showCloseButton !== false) {
-		toast.setAttribute("aria-describedby", "toast-close-instruction")
 		const closeInstruction = document.createElement("span")
-		closeInstruction.id = "toast-close-instruction"
+		closeInstruction.id = `toast-close-instruction-${++nextId}`
+		toast.setAttribute("aria-describedby", closeInstruction.id)
 		closeInstruction.className = "sr-only" // visually hidden but available to screen readers
 		closeInstruction.textContent = "Press Enter to close this notification"
 		toast.appendChild(closeInstruction)
@@ -46,6 +45,10 @@ export function createToast(message, options) {
 
 	const content = createContent(message, options, theme)
 	toast.appendChild(content)
+
+	// The message is the last child. Its text, not its HTML, is what gets read out
+	const typeLabel = toastTypeLabel[type] || toastTypeLabel.default
+	toast.setAttribute("aria-label", `${typeLabel}: ${content.lastChild.textContent}`)
 
 	if (options.showCloseButton !== false) {
 		const closeButton = createCloseButton(theme)
@@ -78,12 +81,7 @@ export function createToast(message, options) {
 		toast.style.borderColor = 'CanvasText'
 	}
 
-	// Improve focus management
-	toast.setAttribute("tabindex", "-1")
-	if (options.type === "error") {
-		requestAnimationFrame(() => toast.focus())
-	}
-
+	// Reachable by keyboard, but never takes focus by itself
 	toast.setAttribute("tabindex", "0")
 
 	return toast
@@ -173,75 +171,30 @@ function createProgressBar(options) {
 	bar.className = "toast-progress-bar"
 	progress.appendChild(bar)
 
-	// Initialize progress state
-	let startTime = null
-	let pausedAt = null
-	let currentScale = 0
-	let animationFrame = null
+	let startTime = null // null while paused or not started
+	let elapsed = 0
 
-	// Function to update progress bar position
 	const updateProgress = (isPaused = false) => {
-		if (isPaused && startTime !== null) {
-			// Pause progress
-			const elapsed = Date.now() - startTime
-			currentScale = Math.max(0, Math.min(1, elapsed / options.timeout))
-			pausedAt = elapsed
+		if (isPaused) {
+			if (startTime === null) return
+			elapsed = Math.min(options.timeout, Date.now() - startTime)
 			startTime = null
 
-			// Cancel animation frame
-			if (animationFrame) {
-				cancelAnimationFrame(animationFrame)
-				animationFrame = null
-			}
-
-			// Set the exact position where we paused
+			// Hold the bar exactly where it stopped
 			bar.style.transition = "none"
-			bar.style.transform = `scaleX(${currentScale})`
-		} else if (!isPaused) {
-			// Resume or start progress
-			if (pausedAt !== null) {
-				// Resuming from paused state
-				const remainingTime = options.timeout - pausedAt
-				startTime = Date.now() - pausedAt
-
-				// Restore transition and continue from current position
-				bar.style.transition = `transform ${remainingTime}ms linear`
-				requestAnimationFrame(() => {
-					bar.style.transform = "scaleX(1)"
-				})
-			} else {
-				// Starting fresh
-				startTime = Date.now()
-				bar.style.transition = `transform ${options.timeout}ms linear`
-
-				// Ensure the browser paints the initial state before transitioning
-				bar.style.transform = `scaleX(0)`
-				progress.offsetWidth // Force reflow
-				requestAnimationFrame(() => {
-					bar.style.transform = "scaleX(1)"
-				})
-			}
-
-			// Start progress tracking
-			const animate = () => {
-				if (startTime === null) return // Stop if paused
-
-				const elapsed = Date.now() - startTime
-				currentScale = Math.max(0, Math.min(1, elapsed / options.timeout))
-
-				if (elapsed < options.timeout) {
-					animationFrame = requestAnimationFrame(animate)
-				}
-			}
-
-			animate()
+			bar.style.transform = `scaleX(${elapsed / options.timeout})`
+			return
 		}
-	}
 
-	// Start the progress bar after ensuring it's in the DOM
-	setTimeout(() => {
-		updateProgress(false)
-	}, 0)
+		// Already running: starting again would send the bar back to the beginning
+		if (startTime !== null) return
+		startTime = Date.now() - elapsed
+		bar.style.transition = `transform ${options.timeout - elapsed}ms linear`
+		void progress.offsetWidth // Paint the current position before moving on from it
+		requestAnimationFrame(() => {
+			if (startTime !== null) bar.style.transform = "scaleX(1)"
+		})
+	}
 
 	return { progressBar: progress, updateProgress }
 }

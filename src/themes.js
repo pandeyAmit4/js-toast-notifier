@@ -33,10 +33,10 @@ export const typeThemes = {
     boxShadow: "0 4px 12px rgba(37, 99, 235, 0.2)",
   },
   warning: {
-    backgroundColor: "#d97706", // Darker amber
+    backgroundColor: "#b45309", // 5.0:1 with white text
     textColor: "#ffffff",
     iconColor: "#ffffff",
-    boxShadow: "0 4px 12px rgba(217, 119, 6, 0.2)",
+    boxShadow: "0 4px 12px rgba(180, 83, 9, 0.2)",
   },
 
   // Light variants - Dark text on light backgrounds
@@ -114,8 +114,8 @@ export const typeThemes = {
     boxShadow: "0 4px 12px rgba(124, 58, 237, 0.25)",
   },
   accentTeal: {
-    backgroundColor: "#0d9488",
-    backgroundGradient: "linear-gradient(135deg, #0d9488 0%, #0f766e 100%)",
+    backgroundColor: "#0f766e",
+    backgroundGradient: "linear-gradient(135deg, #0f766e 0%, #115e59 100%)",
     textColor: "#ffffff",
     iconColor: "#ffffff",
     boxShadow: "0 4px 12px rgba(13, 148, 136, 0.25)",
