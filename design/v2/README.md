@@ -1,6 +1,6 @@
 # js-toast-notifier 2.0: droplet design
 
-Decided 22 December 2026. The live preview is on the [demo page](../../docs/index.html), which switches between 2.0 and 1.x. Its code is inside that page, in the `toast-2-css` and `toast-2-js` blocks, and that is the version to build from. [prototype.html](prototype.html) is the earlier draft, kept because its button can be dragged to test edges. Neither is the released library.
+Decided 22 December 2026, and built into the library for 2.0.0-beta.1. The code is in [src](../../src), and the [demo page](../../docs/index.html) shows it. [prototype.html](prototype.html) is an early draft, kept because its button can be dragged to test edges.
 
 ## The idea
 
@@ -11,11 +11,11 @@ Nothing sits on top of the toast. An earlier version drew the droplet as a badge
 ## Rules
 
 **Droplet**
-- Toast and tip are one outline, with one edge and one shadow. The script works it out from the toast's size (`outline()` in the preview).
+- Toast and tip are one outline, with one edge and one shadow. The script works it out from the toast's size (`outline()` in `src/outline.ts`).
 - The liquid is clipped to that outline and fades into the surface. It never has an edge of its own.
 - In a corner it pools at the start of the toast. Above or below an anchor it pools along the edge and into the tip. Beside an anchor, the whole end of the toast narrows to the tip.
 - The fill level is the timer. The toast closes when the drain ends, so the two can't disagree.
-- No timeout: the level stays full. Loading: the level rises and falls, with no icon.
+- No timeout: the level stays full. Loading: the level rises and falls, with no icon. Flat and `ring` toasts show three dots.
 - A loading toast turns into its result in place. It is never closed and replaced.
 
 **Layout**
@@ -52,7 +52,7 @@ Set with `droplet`, for one toast or in the constructor.
 | `ring` | No liquid. The toast's own edge is coloured | Edge unwinds from the tip | 8.57:1 |
 | `bubbles` | A rounded bulge, fizz in the liquid and two beads leading to the anchor | Liquid drains | 4.36:1 |
 
-**Glossy or flat.** `glossy` is on by default, for one toast or in the constructor. `glossy: false` keeps the shape, colors and timer but removes the fades and waves, so the liquid is a flat strip with a straight level. `ring` looks the same either way.
+**Glossy or flat.** `glossy` is on by default, for one toast or in the constructor. `glossy: false` keeps the shape and timer but fills the whole toast with still, even color. The liquid has a long, soft edge: a first version with hard edges looked patchy, and a straight level line cut across the text. Text sits on the liquid here, so the colors are softer. `ring` looks the same either way.
 
 A very dark custom `color` can make the `solid` icon hard to see.
 
@@ -100,7 +100,7 @@ toast.success('Upgraded to Pro', { color: '#c800c8' });
 | `progressHeight` | Removed; the droplet is the timer |
 | `customClass` | `className` |
 
-**Browser support.** `light-dark()` needs Chrome 123, Safari 17.5 or Firefox 120. Older browsers need a fallback, which is still to be decided.
+**Browser support.** `light-dark()` needs Chrome 123, Safari 17.5 or Firefox 120. Browsers from Chrome 111, Safari 16.4 and Firefox 113 without it show light toasts.
 
 ## Types
 
@@ -111,22 +111,20 @@ toast.success('Upgraded to Pro', { color: '#c800c8' });
 | Check | Result |
 |---|---|
 | Anchoring: 3 tip shapes, 4 sides, 25 anchor positions, 3 message lengths, at 1280x800 and 360x640 | 1,800 of 1,800 on screen, clear of the anchor and pointing at it |
-| Lowest icon contrast | 6.28:1 light, 4.36:1 dark |
-| Lowest text contrast, with liquid behind it | 7.05:1 light, 5.34:1 dark |
+| Lowest icon contrast | 6.28:1 light, 4.36:1 dark. Flat: 7.31:1 and 6.78:1 |
+| Lowest text contrast, with liquid behind it | 7.05:1 light, 5.34:1 dark. Flat: 7.43:1 and 4.52:1 |
 | Lowest close button contrast | 4.14:1 light, 3.85:1 dark |
 | Toasts in 6 positions at once, at 340 to 1400px wide | No overlaps |
 | Custom type colours: 216 on each of 4 light and dark themes | Icon contrast never below 3.31:1 |
 | Overrides on the page, a section, a class or one toast | Work in light and dark |
 | Focus kept, pause on focus, loading to result, timer with reduced motion | Pass |
 
-Not checked yet: Firefox, Safari, screen readers, Windows high contrast, right-to-left pages, and anchors inside scrolling containers.
+The tests also cover right-to-left pages, high contrast colors in Chromium, and anchors inside scrolling elements. Not checked yet: screen readers, and Windows itself.
 
 ## Release plan
 
-1. **Safety net.** Browser tests for the 1.x bugs, CI, changelog and git tags. Ship the non-breaking fixes as 1.0.15.
-2. **Core.** TypeScript, plain-text messages by default, `show()` returns a handle, one lifecycle for queue, timers and cleanup.
-3. **Droplet and anchoring.** Port the preview onto the core and cover the unchecked items above.
-4. **Features.** `toast.promise()`, actions, update by `id`, swipe to dismiss.
-5. **Release.** Migration guide, demo page moved from the preview to the released code, size limit in CI, then `2.0.0-beta`.
+1. **Done.** Tests for the 1.x bugs and CI. Fixes released as 1.0.15.
+2. **Done.** The core in TypeScript, the droplet, anchoring, `toast.promise()`, actions, updates, swiping, the migration guide and a size limit in the tests.
+3. **Next.** `2.0.0-beta.1`, then `2.0.0` once people have tried it and screen readers have been checked.
 
-Open question: whether 2.0 also ships a `classic` theme with the 1.x solid colours.
+Open question: whether 2.0 also ships a `classic` theme with the 1.x solid colors.

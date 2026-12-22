@@ -1,33 +1,31 @@
 {
 	"name": "js-toast-notifier",
-	"version": "1.0.15",
-	"description": "ToastfierJS is a lightweight JavaScript library for customizable toast notifications, supporting dynamic positioning, themes, and notification types with icons—ideal for clean, dependency-free alerts in any web app.",
+	"version": "2.0.0-beta.1",
+	"description": "Toast notifications that point at what changed. Attach a toast to any element, or stack them in a corner. Plain JavaScript with TypeScript types and no dependencies.",
 	"type": "module",
 	"main": "dist/index.cjs",
 	"module": "dist/index.esm.js",
 	"types": "./dist/index.d.ts",
-	"browser": "dist/index.umd.js",
 	"unpkg": "dist/index.umd.js",
 	"scripts": {
-		"prebuild": "sass src/styles:dist --no-source-map --style=compressed --load-path=node_modules && node copy-scss.js",
-		"build": "microbundle --config --no-sourcemap --globals jsToastNotifier=ToastNotifier --define process.env.NODE_ENV=production",
-		"dev": "microbundle watch --config --no-sourcemap --globals jsToastNotifier=ToastNotifier",
+		"build": "node build.mjs",
 		"test": "playwright test"
 	},
 	"exports": {
 		".": {
-			"types": "./dist/index.d.ts",
-			"import": "./dist/index.esm.js",
-			"require": "./dist/index.cjs"
+			"import": {
+				"types": "./dist/index.d.ts",
+				"default": "./dist/index.esm.js"
+			},
+			"require": {
+				"types": "./dist/index.d.cts",
+				"default": "./dist/index.cjs"
+			}
 		},
-		"./dist/toast.css": {
-			"import": "./dist/index.css",
-			"require": "./dist/index.css"
-		},
-		"./toast.scss": {
-			"import": "./dist/toast.scss",
-			"require": "./dist/toast.scss"
-		}
+		"./style.css": "./dist/index.css",
+		"./dist/toast.css": "./dist/index.css",
+		"./dist/index.css": "./dist/index.css",
+		"./package.json": "./package.json"
 	},
 	"keywords": [
 		"toast",
@@ -67,15 +65,12 @@
 	],
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
-		"core-js": "^3.39.0",
-		"cssnano": "^7.0.6",
-		"microbundle": "^0.15.1",
-		"postcss-import": "^16.1.0",
-		"sass": "^1.68.0"
+		"esbuild": "^0.28.2",
+		"js-toast-notifier-1": "npm:js-toast-notifier@^1.0.15",
+		"typescript": "^7.1.2"
 	},
-	"browserslist": [
-		"last 2 versions",
-		"not dead",
-		"> 0.5%"
+	"jsdelivr": "dist/index.umd.js",
+	"sideEffects": [
+		"**/*.css"
 	]
 }

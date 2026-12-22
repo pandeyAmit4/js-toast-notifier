@@ -1,0 +1,203 @@
+.jtn-toast {
+  /* Public variables are --jtn-*; the --_* ones are private. These are the light
+     colors, for browsers without light-dark(). The block below adds dark ones. */
+  --_surface: var(--jtn-surface, #fff);
+  --_text: var(--jtn-text, #1b1f24);
+  --_shadow: var(--jtn-shadow, 0 6px 20px rgb(20 28 38 / .14));
+  --_shine: rgb(255 255 255 / .8);
+  --_radius: var(--jtn-radius, 14px);
+  --_width: var(--jtn-width, 360px);
+  --_c: var(--jtn-neutral, #8593a6);
+
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: var(--_width);
+  min-height: 54px;
+  padding: 11px 12px;
+  color: var(--_text);
+  border: 1px solid transparent;
+  border-radius: var(--_radius);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  pointer-events: auto;
+  touch-action: pan-y;
+  transition: translate .2s;
+}
+/* light-dark() follows the page's own color-scheme, so a light-only site never gets dark toasts */
+@supports (color: light-dark(red, red)) {
+  .jtn-toast {
+    --_surface: var(--jtn-surface, light-dark(#fff, #23272e));
+    --_text: var(--jtn-text, light-dark(#1b1f24, #f1f3f5));
+    --_shadow: var(--jtn-shadow, 0 6px 20px light-dark(rgb(20 28 38 / .14), rgb(0 0 0 / .45)));
+    --_shine: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .34));
+  }
+}
+.jtn-toast[data-swiping] { transition: none; }
+.jtn-toast [hidden] { display: none; }
+.jtn-toast[data-type="success"] { --_c: var(--jtn-success, #12b886); }
+.jtn-toast[data-type="error"]   { --_c: var(--jtn-error, #f4483c); }
+.jtn-toast[data-type="warning"] { --_c: var(--jtn-warning, #ffab00); }
+.jtn-toast[data-type="info"]    { --_c: var(--jtn-info, #3b82f6); }
+
+/* Derived: a theme sets one vivid colour per type. Mixing with the surface and
+   text colours gives every other shade, in light and dark alike. */
+.jtn-toast {
+  --_muted: color-mix(in oklab, var(--_text) 72%, var(--_surface));
+  --_border: color-mix(in oklab, var(--_text) 18%, var(--_surface));
+  --_tint: color-mix(in oklab, var(--_c) 18%, var(--_surface));
+  --_level: color-mix(in oklab, var(--_c) 46%, var(--_surface));
+  --_ink: color-mix(in oklab, var(--_c) 32%, var(--_text));
+}
+
+.jtn-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.jtn-title { font-weight: 500; }
+.jtn-desc { color: var(--_muted); font-size: 13px; }
+/* With a description, the action sits under the text so neither gets squeezed */
+.jtn-body .jtn-action { margin-top: 8px; }
+
+.jtn-action, .jtn-close {
+  flex: none; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; box-shadow: none; min-height: 30px;
+}
+.jtn-action { background: none; border: 1px solid var(--_border); padding: 3px 10px; font-weight: 500; }
+.jtn-close { background: none; border: 0; width: 30px; padding: 0; display: grid; place-items: center; color: var(--_muted); }
+.jtn-action:hover, .jtn-close:hover { background: var(--_tint); }
+.jtn-action:focus-visible, .jtn-close:focus-visible { outline: 2px solid var(--_text); outline-offset: 2px; }
+@media (pointer: coarse) { .jtn-action { min-height: 44px; } .jtn-close { width: 44px; min-height: 44px; margin: -7px -7px -7px 0; } }
+
+/* The toast and its droplet are one shape. The script works out a single outline,
+   tip included, and the skin is clipped to it: surface, then liquid, then edge.
+   The skin reaches 32px past the toast so there is room for the tip. */
+.jtn-shadow { position: absolute; inset: -33px; z-index: -1; pointer-events: none; filter: drop-shadow(var(--_shadow)); }
+.jtn-skin { position: absolute; inset: 0; background: var(--_surface); clip-path: var(--_outline); }
+.jtn-edge { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: color-mix(in oklab, var(--_text) 18%, transparent); stroke-width: 2; }
+
+/* The liquid sits in the toast and fades into its surface, so it has no edge of its own */
+.jtn-liquid { --_end: #000 68px, rgb(0 0 0 / .72) 80px, rgb(0 0 0 / .22) 96px, transparent 110px; position: absolute; inset: 0; background: var(--_tint); mask-image: linear-gradient(to var(--_away, right), var(--_end)); }
+.jtn-toast[data-side] .jtn-liquid { --_end: #000 54px, rgb(0 0 0 / .72) 64px, rgb(0 0 0 / .22) 78px, transparent 90px; }
+.jtn-toast[data-side="right"] .jtn-liquid { mask-image: linear-gradient(to right, var(--_end)); }
+.jtn-toast[data-side="left"] .jtn-liquid { mask-image: linear-gradient(to left, var(--_end)); }
+/* Above or below the anchor it pools along the edge, clear of the text */
+.jtn-toast:is([data-side="top"], [data-side="bottom"]) .jtn-liquid { mask-image: radial-gradient(ellipse 104px 36px at var(--_x) var(--_pool), #000 46%, rgb(0 0 0 / .7) 60%, rgb(0 0 0 / .22) 80%, transparent); }
+.jtn-level { position: absolute; inset: 0; background: var(--_level); transform: translateY(var(--_full)); }
+.jtn-level::before { content: ""; position: absolute; left: -48px; right: 0; bottom: 100%; height: 5px; margin-bottom: -.5px; background: inherit; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='5' viewBox='0 0 48 5'%3E%3Cpath d='M0 2c8-2.7 16-2.7 24 0s16 2.7 24 0v3H0z'/%3E%3C/svg%3E") 0 100% / 48px 5px repeat-x; animation: jtn-wave 3s linear infinite; }
+@keyframes jtn-wave { to { transform: translateX(48px); } }
+
+.jtn-drop { position: relative; flex: none; width: 30px; height: 30px; }
+.jtn-icon { position: absolute; inset: 6px; width: 18px; height: 18px; }
+span.jtn-icon { display: grid; place-items: center; color: var(--_ink); font-size: 16px; line-height: 1; }
+span.jtn-icon > * { max-width: 100%; max-height: 100%; }
+svg.jtn-icon { fill: none; stroke: var(--_ink); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+
+/* A loading toast's liquid rises and falls, which says enough. Without glossy liquid it needs an icon */
+.jtn-toast[data-type="loading"]:not([data-flat], [data-drop="ring"]) svg.jtn-icon { visibility: hidden; }
+
+/* Style: solid. Vivid liquid: a dark icon in light mode, a white one in dark mode */
+.jtn-toast[data-drop="solid"] {
+  --_tint: color-mix(in oklab, var(--_c) 36%, var(--_surface));
+  --_level: color-mix(in oklab, var(--_c) 88%, white);
+  --_ink: color-mix(in oklab, var(--_c) 18%, black);
+}
+@supports (color: light-dark(red, red)) {
+  .jtn-toast[data-drop="solid"] {
+    --_level: light-dark(color-mix(in oklab, var(--_c) 88%, white), color-mix(in oklab, var(--_c) 72%, black));
+    --_ink: light-dark(color-mix(in oklab, var(--_c) 18%, black), white);
+  }
+}
+
+/* Style: teardrop. In a corner it lies on its side, with a tail along the bottom edge */
+.jtn-toast[data-drop="teardrop"]:not([data-side]) .jtn-liquid {
+  mask-image: linear-gradient(to var(--_away, right), var(--_end)), radial-gradient(ellipse 82% 15px at var(--_x) calc(100% - 33px), #000 30%, transparent);
+}
+
+/* Style: ring. No liquid: the toast's own edge is the timer */
+.jtn-time { stroke: var(--_c); stroke-width: 5; stroke-dasharray: 1 1; }
+[data-drop="ring"] .jtn-edge { stroke: color-mix(in oklab, var(--_c) 24%, var(--_surface)); stroke-width: 5; }
+[data-drop="ring"] .jtn-liquid { display: none; }
+
+/* Style: bubbles. Fizz rising through the liquid, and beads that have left the toast */
+.jtn-fizz i { position: absolute; border-radius: 50%; background: var(--_shine); animation: jtn-rise-up 2.6s ease-in infinite; }
+.jtn-fizz i:nth-child(1) { width: 6px; height: 6px; left: calc(var(--_x) - 18px); top: calc(var(--_y) + 11px); }
+.jtn-fizz i:nth-child(2) { width: 4.5px; height: 4.5px; left: calc(var(--_x) + 13px); top: calc(var(--_y) + 9px); animation-delay: -1s; }
+.jtn-fizz i:nth-child(3) { width: 3.5px; height: 3.5px; left: calc(var(--_x) - 10px); top: calc(var(--_y) + 14px); animation-delay: -1.8s; }
+.jtn-fizz i:nth-child(4) { width: 3px; height: 3px; left: calc(var(--_x) + 7px); top: calc(var(--_y) + 15px); animation-delay: -.4s; }
+.jtn-beads { fill: var(--_level); stroke: none; }
+@keyframes jtn-rise-up { from { opacity: 0; } 25% { opacity: 1; } to { opacity: 0; transform: translateY(-24px); } }
+
+/* glossy: false. Still, even color across the whole toast: no waves and no pool at one
+   end, so there are no seams. The surface of the liquid is a long, soft fade instead of
+   a line. The text sits on the liquid here, so its colors stay closer to the surface */
+.jtn-toast[data-flat] {
+  --_muted: color-mix(in oklab, var(--_text) 86%, var(--_surface));
+  --_tint: color-mix(in oklab, var(--_c) 8%, var(--_surface));
+  --_level: color-mix(in oklab, var(--_c) 26%, var(--_surface));
+}
+.jtn-toast[data-flat][data-drop="solid"] {
+  --_tint: color-mix(in oklab, var(--_c) 16%, var(--_surface));
+  --_level: color-mix(in oklab, var(--_c) 38%, var(--_surface));
+}
+.jtn-toast[data-flat][data-drop] .jtn-liquid { mask-image: none; }
+/* Matches FADE in toast.ts */
+.jtn-toast[data-flat] .jtn-level::before { left: 0; height: 56px; animation: none; mask: linear-gradient(to top, #000, rgb(0 0 0 / .84) 18%, rgb(0 0 0 / .5) 48%, rgb(0 0 0 / .16) 78%, transparent); }
+
+/* The timer. The toast closes when this animation ends. It is !important because many
+   sites cut every animation short for people who prefer less motion, with rules like
+   "* { animation-duration: .01ms !important }". That would close toasts instantly */
+.jtn-toast[data-timed] .jtn-level { animation: jtn-time-drain var(--_timeout, 5s) linear forwards !important; }
+.jtn-toast[data-timed] .jtn-time { animation: jtn-time-unwind var(--_timeout, 5s) linear forwards !important; }
+.jtn-toast[data-timed][data-paused] :is(.jtn-level, .jtn-time) { animation-play-state: paused !important; }
+.jtn-toast[data-type="loading"] .jtn-level { animation: jtn-slosh 1.5s ease-in-out infinite alternate; }
+.jtn-toast[data-type="loading"] .jtn-time { stroke-dasharray: .3 .7; animation: jtn-chase 1.6s linear infinite; }
+@keyframes jtn-time-drain { from { transform: translateY(var(--_full)); } to { transform: translateY(var(--_empty)); } }
+@keyframes jtn-time-unwind { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
+@keyframes jtn-slosh { from { transform: translateY(calc(var(--_full) + 16px)); } to { transform: translateY(calc(var(--_full) + 2px)); } }
+@keyframes jtn-chase { to { stroke-dashoffset: -1; } }
+
+/* Anchored: the icon moves to the edge, where the tip grows out toward the anchor */
+.jtn-toast[data-side] { position: fixed; z-index: var(--jtn-z-index, 1000); width: max-content; max-width: min(300px, calc(100vw - 16px)); min-height: 0; transform-origin: var(--_ox) var(--_oy); }
+.jtn-toast[data-side] .jtn-drop { position: absolute; }
+.jtn-toast[data-side="top"] { padding-bottom: 23px; }
+.jtn-toast[data-side="bottom"] { padding-top: 23px; }
+.jtn-toast[data-side="right"] { padding-left: 27px; }
+.jtn-toast[data-side="left"] { padding-right: 27px; }
+.jtn-toast[data-side="top"] .jtn-drop { left: calc(var(--_tip) - 16px); bottom: -13px; }
+.jtn-toast[data-side="bottom"] .jtn-drop { left: calc(var(--_tip) - 16px); top: -13px; }
+.jtn-toast[data-side="right"] .jtn-drop { top: calc(var(--_tip) - 16px); left: -13px; }
+.jtn-toast[data-side="left"] .jtn-drop { top: calc(var(--_tip) - 16px); right: -13px; }
+
+/* Corner stacks */
+.jtn-stack { --_inset: var(--jtn-inset, 16px); position: fixed; z-index: var(--jtn-z-index, 1000); width: min(var(--jtn-width, 360px), calc(100vw - 2 * var(--_inset))); display: flex; flex-direction: column; gap: 8px; pointer-events: none; transition: top .2s, bottom .2s; }
+.jtn-stack[data-position^="top"] { top: calc(var(--_inset) + var(--_shift, 0px)); }
+.jtn-stack[data-position^="bottom"] { bottom: calc(var(--_inset) + var(--_shift, 0px)); }
+.jtn-stack[data-position$="left"] { left: var(--_inset); }
+.jtn-stack[data-position$="right"] { right: var(--_inset); }
+.jtn-stack[data-position$="center"] { left: 50%; translate: -50% 0; }
+/* Too narrow for corners: every stack lines up down the middle */
+@media (max-width: 520px) { .jtn-stack[data-position] { left: var(--_inset); right: var(--_inset); width: auto; translate: none; align-items: center; } }
+
+/* Motion */
+.jtn-toast[data-state="open"] { animation: jtn-rise .24s cubic-bezier(.2, .8, .3, 1); }
+.jtn-toast[data-side][data-state="open"] { animation: jtn-grow .3s cubic-bezier(.2, .9, .3, 1.12); }
+.jtn-toast[data-state="closing"] { opacity: 0; transform: translateY(6px); transition: opacity .16s, transform .16s ease-in, translate .16s; }
+.jtn-toast[data-side][data-state="closing"] { transform: scale(.3); }
+@keyframes jtn-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes jtn-grow { from { opacity: 0; transform: scale(.12); } }
+
+/* Reduced motion: nothing moves, but the timer still runs */
+@media (prefers-reduced-motion: reduce) {
+  .jtn-stack { transition: none; }
+  .jtn-toast[data-state], .jtn-toast[data-side][data-state] { animation: none; transform: none; transition: opacity .1s; }
+  .jtn-toast[data-timed] :is(.jtn-level, .jtn-time) { animation-timing-function: steps(1, end) !important; }
+  .jtn-toast[data-type="loading"] :is(.jtn-level, .jtn-time), .jtn-fizz i, .jtn-level::before { animation: none; }
+}
+/* Windows high contrast */
+@media (forced-colors: active) {
+  .jtn-liquid { opacity: 0; }
+  .jtn-toast :is(.jtn-icon, .jtn-edge, .jtn-time) { stroke: CanvasText; }
+}
+.jtn-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

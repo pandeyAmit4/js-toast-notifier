@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.0.0-beta.1
+
+A rewrite with a new design. See the [migration guide](MIGRATION.md) for everything that changed.
+
+### New
+
+- The droplet design: the toast's outline grows a tip that points at the anchor, and the liquid inside it drains as the timer runs. It replaces the arrow and the progress bar.
+- Five droplet styles: `drop`, `teardrop`, `solid`, `ring` and `bubbles`. `glossy: false` gives still, even color.
+- `toast.promise()` and `toast.loading()`, for one toast that goes from loading to its result.
+- `description`, `action`, `color`, `closeLabel` and `id` options.
+- `show()` returns the toast, with `update()` and `close()`.
+- Light and dark, themed with CSS variables.
+- Swipe to close, on touch screens.
+- TypeScript types for every option, method and event.
+
+### Changed
+
+- Messages are plain text. Pass an element for anything richer.
+- Toasts open at the bottom right by default.
+- Several options have new names, and themes moved from JavaScript to CSS.
+- The JavaScript is about 5 KB compressed. It was about 20 KB.
+- The timer waits while the page is in the background or the keyboard is on a toast.
+- Closing a toast that has keyboard focus gives focus back to where it was.
+- Toasts in different corners no longer overlap on narrow screens.
+
+### Removed
+
+- The SCSS file, the progress bar options, `animationClass`, `customContainerClass`, `safeMargin`, `role`, `aria-live`, and the light, accent and other extra types.
+- Support for browsers older than Chrome and Edge 111, Safari 16.4 and Firefox 113.
+
 ## 1.0.15
 
 Bug fixes only. Nothing in the API was removed.

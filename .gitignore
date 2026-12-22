@@ -1,7 +1,5 @@
 node_modules
 # demo
-dist/toast.css
-rollup.config.js
 .DS_Store
 test-results/
 playwright-report/

@@ -10,541 +10,21 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-toast-notifier@1/dist/index.css">
 <script src="https://cdn.jsdelivr.net/npm/js-toast-notifier@1/dist/index.umd.js"></script>
 <script>
+// Both versions are called ToastNotifier. This page needs the two side by side
+window.ToastNotifier1 = window.ToastNotifier;
 // Use the saved choice before anything is drawn. Embedded previews have no storage
 try { document.documentElement.style.colorScheme = localStorage.getItem('color-scheme') || ''; } catch {}
 </script>
-<!-- The 2.0 preview is inline so this page works on its own, wherever it is opened -->
+<!-- 2.0 is inline so this page works on its own, wherever it is opened. build.mjs puts it here -->
 <style id="toast-2-css">
-/* Preview of the js-toast-notifier 2.0 design. Not the released library. */
-.jtn-toast {
-  /* Public variables are --jtn-*; the --_* ones are private. light-dark() follows
-     the page's own color-scheme, so a light-only site never gets dark toasts. */
-  --_surface: var(--jtn-surface, light-dark(#ffffff, #23272e));
-  --_text: var(--jtn-text, light-dark(#1b1f24, #f1f3f5));
-  --_radius: var(--jtn-radius, 14px);
-  --_width: var(--jtn-width, 360px);
-  --_shadow: var(--jtn-shadow, 0 6px 20px light-dark(rgb(20 28 38 / .14), rgb(0 0 0 / .45)));
-  --_c: var(--jtn-neutral, #8593a6);
-
-  position: relative;
-  isolation: isolate;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  max-width: var(--_width);
-  min-height: 54px;
-  padding: 11px 12px;
-  color: var(--_text);
-  border: 1px solid transparent;
-  border-radius: var(--_radius);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.45;
-  pointer-events: auto;
-}
-.jtn-toast[data-type="success"] { --_c: var(--jtn-success, #12b886); }
-.jtn-toast[data-type="error"]   { --_c: var(--jtn-error, #f4483c); }
-.jtn-toast[data-type="warning"] { --_c: var(--jtn-warning, #ffab00); }
-.jtn-toast[data-type="info"]    { --_c: var(--jtn-info, #3b82f6); }
-
-/* Derived: a theme sets one vivid colour per type. Mixing with the surface and
-   text colours gives every other shade, in light and dark alike. */
-.jtn-toast {
-  --_muted: color-mix(in oklab, var(--_text) 72%, var(--_surface));
-  --_border: color-mix(in oklab, var(--_text) 18%, var(--_surface));
-  --_tint: color-mix(in oklab, var(--_c) 18%, var(--_surface));
-  --_level: color-mix(in oklab, var(--_c) 46%, var(--_surface));
-  --_ink: color-mix(in oklab, var(--_c) 32%, var(--_text));
-}
-
-.jtn-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.jtn-title { font-weight: 500; }
-.jtn-desc { color: var(--_muted); font-size: 13px; }
-/* With a description, the action sits under the text so neither gets squeezed */
-.jtn-body .jtn-action { margin-top: 8px; }
-
-.jtn-action, .jtn-close {
-  flex: none; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; min-height: 30px;
-}
-.jtn-action { background: none; border: 1px solid var(--_border); padding: 3px 10px; font-weight: 500; }
-.jtn-close { background: none; border: 0; width: 30px; padding: 0; display: grid; place-items: center; color: var(--_muted); }
-.jtn-action:hover, .jtn-close:hover { background: var(--_tint); }
-.jtn-action:focus-visible, .jtn-close:focus-visible { outline: 2px solid var(--_text); outline-offset: 2px; }
-@media (pointer: coarse) { .jtn-action { min-height: 44px; } .jtn-close { width: 44px; min-height: 44px; margin: -7px -7px -7px 0; } }
-
-/* The toast and its droplet are one shape. The script works out a single outline,
-   tip included, and the skin is clipped to it: surface, then liquid, then edge.
-   The skin reaches 32px past the toast so there is room for the tip. */
-.jtn-shadow { position: absolute; inset: -33px; z-index: -1; pointer-events: none; filter: drop-shadow(var(--_shadow)); }
-.jtn-skin { position: absolute; inset: 0; background: var(--_surface); clip-path: var(--_outline); }
-.jtn-edge { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: color-mix(in oklab, var(--_text) 18%, transparent); stroke-width: 2; }
-
-/* The liquid sits in the toast and fades into its surface, so it has no edge of its own */
-.jtn-liquid { --_end: #000 68px, rgb(0 0 0 / .72) 80px, rgb(0 0 0 / .22) 96px, transparent 110px; position: absolute; inset: 0; background: var(--_tint); mask-image: linear-gradient(to var(--_away, right), var(--_end)); }
-.jtn-toast[data-side] .jtn-liquid { --_end: #000 54px, rgb(0 0 0 / .72) 64px, rgb(0 0 0 / .22) 78px, transparent 90px; }
-.jtn-toast[data-side="right"] .jtn-liquid { mask-image: linear-gradient(to right, var(--_end)); }
-.jtn-toast[data-side="left"] .jtn-liquid { mask-image: linear-gradient(to left, var(--_end)); }
-/* Above or below the anchor it pools along the edge, clear of the text */
-.jtn-toast:is([data-side="top"], [data-side="bottom"]) .jtn-liquid { mask-image: radial-gradient(ellipse 104px 36px at var(--_x) var(--_pool), #000 46%, rgb(0 0 0 / .7) 60%, rgb(0 0 0 / .22) 80%, transparent); }
-.jtn-level { position: absolute; inset: 0; background: var(--_level); transform: translateY(var(--_full)); }
-.jtn-level::before { content: ""; position: absolute; left: -48px; right: 0; bottom: 100%; height: 5px; margin-bottom: -.5px; background: inherit; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='5' viewBox='0 0 48 5'%3E%3Cpath d='M0 2c8-2.7 16-2.7 24 0s16 2.7 24 0v3H0z'/%3E%3C/svg%3E") 0 100% / 48px 5px repeat-x; animation: jtn-wave 3s linear infinite; }
-@keyframes jtn-wave { to { transform: translateX(48px); } }
-
-.jtn-drop { position: relative; flex: none; width: 30px; height: 30px; }
-.jtn-icon { position: absolute; inset: 6px; width: 18px; height: 18px; fill: none; stroke: var(--_ink); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Style: solid. Vivid liquid: a dark icon in light mode, a white one in dark mode */
-.jtn-toast[data-drop="solid"] {
-  --_tint: color-mix(in oklab, var(--_c) 36%, var(--_surface));
-  --_level: light-dark(color-mix(in oklab, var(--_c) 88%, white), color-mix(in oklab, var(--_c) 72%, black));
-  --_ink: light-dark(color-mix(in oklab, var(--_c) 18%, black), white);
-}
-
-/* Style: teardrop. In a corner it lies on its side, with a tail along the bottom edge */
-.jtn-toast[data-drop="teardrop"]:not([data-side]) .jtn-liquid {
-  mask-image: linear-gradient(to var(--_away, right), var(--_end)), radial-gradient(ellipse 82% 15px at var(--_x) calc(100% - 33px), #000 30%, transparent);
-}
-
-/* Style: ring. No liquid: the toast's own edge is the timer */
-.jtn-time { stroke: var(--_c); stroke-width: 5; stroke-dasharray: 1 1; }
-[data-drop="ring"] .jtn-edge { stroke: color-mix(in oklab, var(--_c) 24%, var(--_surface)); stroke-width: 5; }
-[data-drop="ring"] .jtn-liquid { display: none; }
-
-/* Style: bubbles. Fizz rising through the liquid, and beads that have left the toast */
-.jtn-fizz i { position: absolute; border-radius: 50%; background: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .34)); animation: jtn-rise-up 2.6s ease-in infinite; }
-.jtn-fizz i:nth-child(1) { width: 6px; height: 6px; left: calc(var(--_x) - 18px); top: calc(var(--_y) + 11px); }
-.jtn-fizz i:nth-child(2) { width: 4.5px; height: 4.5px; left: calc(var(--_x) + 13px); top: calc(var(--_y) + 9px); animation-delay: -1s; }
-.jtn-fizz i:nth-child(3) { width: 3.5px; height: 3.5px; left: calc(var(--_x) - 10px); top: calc(var(--_y) + 14px); animation-delay: -1.8s; }
-.jtn-fizz i:nth-child(4) { width: 3px; height: 3px; left: calc(var(--_x) + 7px); top: calc(var(--_y) + 15px); animation-delay: -.4s; }
-.jtn-beads { fill: var(--_level); stroke: none; }
-@keyframes jtn-rise-up { from { opacity: 0; } 25% { opacity: 1; } to { opacity: 0; transform: translateY(-24px); } }
-
-/* glossy: false. The same shape and timer, with flat color: no fades and no waves */
-.jtn-toast[data-flat] .jtn-level::before { display: none; }
-.jtn-toast[data-flat] .jtn-liquid { --_end: #000 84px, transparent 84px; }
-.jtn-toast[data-flat]:not([data-side], [data-drop="ring"]) { gap: 20px; }
-.jtn-toast[data-flat][data-side] .jtn-liquid { --_end: #000 50px, transparent 50px; }
-.jtn-toast[data-flat][data-side="top"] .jtn-liquid { mask-image: linear-gradient(to top, var(--_end)); }
-.jtn-toast[data-flat][data-side="bottom"] .jtn-liquid { mask-image: linear-gradient(to bottom, var(--_end)); }
-.jtn-toast[data-flat][data-drop="teardrop"]:not([data-side]) .jtn-liquid { mask-image: linear-gradient(to var(--_away, right), var(--_end)), linear-gradient(to top, #000 37px, transparent 37px); }
-
-/* The timer. The toast closes when this animation ends */
-.jtn-toast[data-timed] .jtn-level { animation: jtn-time-drain var(--_timeout, 5s) linear forwards; }
-.jtn-toast[data-timed] .jtn-time { animation: jtn-time-unwind var(--_timeout, 5s) linear forwards; }
-.jtn-toast[data-timed]:not([data-no-pause]):is(:hover, :focus-within) :is(.jtn-level, .jtn-time) { animation-play-state: paused; }
-.jtn-toast[data-type="loading"] .jtn-level { animation: jtn-slosh 1.5s ease-in-out infinite alternate; }
-.jtn-toast[data-type="loading"] .jtn-time { stroke-dasharray: .3 .7; animation: jtn-chase 1.6s linear infinite; }
-@keyframes jtn-time-drain { from { transform: translateY(var(--_full)); } to { transform: translateY(var(--_empty)); } }
-@keyframes jtn-time-unwind { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
-@keyframes jtn-slosh { from { transform: translateY(calc(var(--_full) + 16px)); } to { transform: translateY(calc(var(--_full) + 2px)); } }
-@keyframes jtn-chase { to { stroke-dashoffset: -1; } }
-
-/* Anchored: the icon moves to the edge, where the tip grows out toward the anchor */
-.jtn-toast[data-side] { position: fixed; z-index: 1000; width: max-content; max-width: min(300px, calc(100vw - 16px)); min-height: 0; transform-origin: var(--_ox) var(--_oy); }
-.jtn-toast[data-side] .jtn-drop { position: absolute; }
-.jtn-toast[data-side="top"] { padding-bottom: 23px; }
-.jtn-toast[data-side="bottom"] { padding-top: 23px; }
-.jtn-toast[data-side="right"] { padding-left: 27px; }
-.jtn-toast[data-side="left"] { padding-right: 27px; }
-.jtn-toast[data-side="top"] .jtn-drop { left: calc(var(--_tip) - 16px); bottom: -13px; }
-.jtn-toast[data-side="bottom"] .jtn-drop { left: calc(var(--_tip) - 16px); top: -13px; }
-.jtn-toast[data-side="right"] .jtn-drop { top: calc(var(--_tip) - 16px); left: -13px; }
-.jtn-toast[data-side="left"] .jtn-drop { top: calc(var(--_tip) - 16px); right: -13px; }
-
-/* Corner stacks */
-.jtn-stack { position: fixed; z-index: 1000; width: min(var(--jtn-width, 360px), calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-.jtn-stack[data-position^="top"] { top: 16px; }
-.jtn-stack[data-position^="bottom"] { bottom: 16px; }
-.jtn-stack[data-position$="left"] { left: 16px; }
-.jtn-stack[data-position$="right"] { right: 16px; }
-.jtn-stack[data-position$="center"] { left: 50%; translate: -50% 0; }
-.jtn-stack { transition: top .2s, bottom .2s; }
-/* Too narrow for corners: every stack lines up down the middle */
-@media (max-width: 520px) { .jtn-stack[data-position] { left: 16px; right: 16px; width: auto; translate: none; align-items: center; } }
-
-/* Motion */
-.jtn-toast[data-state="open"] { animation: jtn-rise .24s cubic-bezier(.2, .8, .3, 1); }
-.jtn-toast[data-side][data-state="open"] { animation: jtn-grow .3s cubic-bezier(.2, .9, .3, 1.12); }
-.jtn-toast[data-state="closing"] { opacity: 0; transform: translateY(6px); transition: opacity .16s, transform .16s ease-in; }
-.jtn-toast[data-side][data-state="closing"] { transform: scale(.3); }
-@keyframes jtn-rise { from { opacity: 0; transform: translateY(12px); } }
-@keyframes jtn-grow { from { opacity: 0; transform: scale(.12); } }
-
-/* Reduced motion: nothing moves, but the timer still runs */
-@media (prefers-reduced-motion: reduce) {
-  .jtn-stack { transition: none; }
-  .jtn-toast[data-state], .jtn-toast[data-side][data-state] { animation: none; transform: none; transition: opacity .1s; }
-  .jtn-toast[data-timed] :is(.jtn-level, .jtn-time) { animation-timing-function: steps(1, end); }
-  .jtn-toast[data-type="loading"] :is(.jtn-level, .jtn-time), .jtn-fizz i, .jtn-level::before { animation: none; }
-}
-/* Windows high contrast */
-@media (forced-colors: active) {
-  .jtn-liquid { opacity: 0; }
-  .jtn-icon, .jtn-edge, .jtn-time { stroke: CanvasText; }
-}
-.jtn-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/*! js-toast-notifier 2.0.0-beta.1 | MIT */
+.jtn-toast{--_surface: var(--jtn-surface, #fff);--_text: var(--jtn-text, #1b1f24);--_shadow: var(--jtn-shadow, 0 6px 20px rgb(20 28 38 / .14));--_shine: rgb(255 255 255 / .8);--_radius: var(--jtn-radius, 14px);--_width: var(--jtn-width, 360px);--_c: var(--jtn-neutral, #8593a6);position:relative;isolation:isolate;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;max-width:var(--_width);min-height:54px;padding:11px 12px;color:var(--_text);border:1px solid transparent;border-radius:var(--_radius);font:inherit;font-size:14px;line-height:1.45;pointer-events:auto;touch-action:pan-y;transition:translate .2s}@supports (color: light-dark(red,red)){.jtn-toast{--_surface: var(--jtn-surface, light-dark(#fff, #23272e));--_text: var(--jtn-text, light-dark(#1b1f24, #f1f3f5));--_shadow: var(--jtn-shadow, 0 6px 20px light-dark(rgb(20 28 38 / .14), rgb(0 0 0 / .45)));--_shine: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .34))}}.jtn-toast[data-swiping]{transition:none}.jtn-toast [hidden]{display:none}.jtn-toast[data-type=success]{--_c: var(--jtn-success, #12b886)}.jtn-toast[data-type=error]{--_c: var(--jtn-error, #f4483c)}.jtn-toast[data-type=warning]{--_c: var(--jtn-warning, #ffab00)}.jtn-toast[data-type=info]{--_c: var(--jtn-info, #3b82f6)}.jtn-toast{--_muted: color-mix(in oklab, var(--_text) 72%, var(--_surface));--_border: color-mix(in oklab, var(--_text) 18%, var(--_surface));--_tint: color-mix(in oklab, var(--_c) 18%, var(--_surface));--_level: color-mix(in oklab, var(--_c) 46%, var(--_surface));--_ink: color-mix(in oklab, var(--_c) 32%, var(--_text))}.jtn-body{flex:1;min-width:0;overflow-wrap:anywhere}.jtn-title{font-weight:500}.jtn-desc{color:var(--_muted);font-size:13px}.jtn-body .jtn-action{margin-top:8px}.jtn-action,.jtn-close{flex:none;margin:0;font:inherit;color:inherit;cursor:pointer;border-radius:8px;box-shadow:none;min-height:30px}.jtn-action{background:none;border:1px solid var(--_border);padding:3px 10px;font-weight:500}.jtn-close{background:none;border:0;width:30px;padding:0;display:grid;place-items:center;color:var(--_muted)}.jtn-action:hover,.jtn-close:hover{background:var(--_tint)}.jtn-action:focus-visible,.jtn-close:focus-visible{outline:2px solid var(--_text);outline-offset:2px}@media(pointer:coarse){.jtn-action{min-height:44px}.jtn-close{width:44px;min-height:44px;margin:-7px -7px -7px 0}}.jtn-shadow{position:absolute;inset:-33px;z-index:-1;pointer-events:none;filter:drop-shadow(var(--_shadow))}.jtn-skin{position:absolute;inset:0;background:var(--_surface);clip-path:var(--_outline)}.jtn-edge{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:color-mix(in oklab,var(--_text) 18%,transparent);stroke-width:2}.jtn-liquid{--_end: #000 68px, rgb(0 0 0 / .72) 80px, rgb(0 0 0 / .22) 96px, transparent 110px;position:absolute;inset:0;background:var(--_tint);-webkit-mask-image:linear-gradient(to var(--_away, right),var(--_end));mask-image:linear-gradient(to var(--_away, right),var(--_end))}.jtn-toast[data-side] .jtn-liquid{--_end: #000 54px, rgb(0 0 0 / .72) 64px, rgb(0 0 0 / .22) 78px, transparent 90px}.jtn-toast[data-side=right] .jtn-liquid{-webkit-mask-image:linear-gradient(to right,var(--_end));mask-image:linear-gradient(to right,var(--_end))}.jtn-toast[data-side=left] .jtn-liquid{-webkit-mask-image:linear-gradient(to left,var(--_end));mask-image:linear-gradient(to left,var(--_end))}.jtn-toast:is([data-side=top],[data-side=bottom]) .jtn-liquid{-webkit-mask-image:radial-gradient(ellipse 104px 36px at var(--_x) var(--_pool),#000 46%,rgb(0 0 0 / .7) 60%,rgb(0 0 0 / .22) 80%,transparent);mask-image:radial-gradient(ellipse 104px 36px at var(--_x) var(--_pool),#000 46%,rgb(0 0 0 / .7) 60%,rgb(0 0 0 / .22) 80%,transparent)}.jtn-level{position:absolute;inset:0;background:var(--_level);transform:translateY(var(--_full))}.jtn-level:before{content:"";position:absolute;left:-48px;right:0;bottom:100%;height:5px;margin-bottom:-.5px;background:inherit;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='5' viewBox='0 0 48 5'%3E%3Cpath d='M0 2c8-2.7 16-2.7 24 0s16 2.7 24 0v3H0z'/%3E%3C/svg%3E") 0 100% / 48px 5px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='5' viewBox='0 0 48 5'%3E%3Cpath d='M0 2c8-2.7 16-2.7 24 0s16 2.7 24 0v3H0z'/%3E%3C/svg%3E") 0 100% / 48px 5px repeat-x;animation:jtn-wave 3s linear infinite}@keyframes jtn-wave{to{transform:translate(48px)}}.jtn-drop{position:relative;flex:none;width:30px;height:30px}.jtn-icon{position:absolute;inset:6px;width:18px;height:18px}span.jtn-icon{display:grid;place-items:center;color:var(--_ink);font-size:16px;line-height:1}span.jtn-icon>*{max-width:100%;max-height:100%}svg.jtn-icon{fill:none;stroke:var(--_ink);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}.jtn-toast[data-type=loading]:not([data-flat],[data-drop=ring]) svg.jtn-icon{visibility:hidden}.jtn-toast[data-drop=solid]{--_tint: color-mix(in oklab, var(--_c) 36%, var(--_surface));--_level: color-mix(in oklab, var(--_c) 88%, white);--_ink: color-mix(in oklab, var(--_c) 18%, black)}@supports (color: light-dark(red,red)){.jtn-toast[data-drop=solid]{--_level: light-dark(color-mix(in oklab, var(--_c) 88%, white), color-mix(in oklab, var(--_c) 72%, black));--_ink: light-dark(color-mix(in oklab, var(--_c) 18%, black), white)}}.jtn-toast[data-drop=teardrop]:not([data-side]) .jtn-liquid{-webkit-mask-image:linear-gradient(to var(--_away, right),var(--_end)),radial-gradient(ellipse 82% 15px at var(--_x) calc(100% - 33px),#000 30%,transparent);mask-image:linear-gradient(to var(--_away, right),var(--_end)),radial-gradient(ellipse 82% 15px at var(--_x) calc(100% - 33px),#000 30%,transparent)}.jtn-time{stroke:var(--_c);stroke-width:5;stroke-dasharray:1 1}[data-drop=ring] .jtn-edge{stroke:color-mix(in oklab,var(--_c) 24%,var(--_surface));stroke-width:5}[data-drop=ring] .jtn-liquid{display:none}.jtn-fizz i{position:absolute;border-radius:50%;background:var(--_shine);animation:jtn-rise-up 2.6s ease-in infinite}.jtn-fizz i:nth-child(1){width:6px;height:6px;left:calc(var(--_x) - 18px);top:calc(var(--_y) + 11px)}.jtn-fizz i:nth-child(2){width:4.5px;height:4.5px;left:calc(var(--_x) + 13px);top:calc(var(--_y) + 9px);animation-delay:-1s}.jtn-fizz i:nth-child(3){width:3.5px;height:3.5px;left:calc(var(--_x) - 10px);top:calc(var(--_y) + 14px);animation-delay:-1.8s}.jtn-fizz i:nth-child(4){width:3px;height:3px;left:calc(var(--_x) + 7px);top:calc(var(--_y) + 15px);animation-delay:-.4s}.jtn-beads{fill:var(--_level);stroke:none}@keyframes jtn-rise-up{0%{opacity:0}25%{opacity:1}to{opacity:0;transform:translateY(-24px)}}.jtn-toast[data-flat]{--_muted: color-mix(in oklab, var(--_text) 86%, var(--_surface));--_tint: color-mix(in oklab, var(--_c) 8%, var(--_surface));--_level: color-mix(in oklab, var(--_c) 26%, var(--_surface))}.jtn-toast[data-flat][data-drop=solid]{--_tint: color-mix(in oklab, var(--_c) 16%, var(--_surface));--_level: color-mix(in oklab, var(--_c) 38%, var(--_surface))}.jtn-toast[data-flat][data-drop] .jtn-liquid{-webkit-mask-image:none;mask-image:none}.jtn-toast[data-flat] .jtn-level:before{left:0;height:56px;animation:none;-webkit-mask:linear-gradient(to top,#000,rgb(0 0 0 / .84) 18%,rgb(0 0 0 / .5) 48%,rgb(0 0 0 / .16) 78%,transparent);mask:linear-gradient(to top,#000,rgb(0 0 0 / .84) 18%,rgb(0 0 0 / .5) 48%,rgb(0 0 0 / .16) 78%,transparent)}.jtn-toast[data-timed] .jtn-level{animation:jtn-time-drain var(--_timeout, 5s) linear forwards!important}.jtn-toast[data-timed] .jtn-time{animation:jtn-time-unwind var(--_timeout, 5s) linear forwards!important}.jtn-toast[data-timed][data-paused] :is(.jtn-level,.jtn-time){animation-play-state:paused!important}.jtn-toast[data-type=loading] .jtn-level{animation:jtn-slosh 1.5s ease-in-out infinite alternate}.jtn-toast[data-type=loading] .jtn-time{stroke-dasharray:.3 .7;animation:jtn-chase 1.6s linear infinite}@keyframes jtn-time-drain{0%{transform:translateY(var(--_full))}to{transform:translateY(var(--_empty))}}@keyframes jtn-time-unwind{0%{stroke-dashoffset:0}to{stroke-dashoffset:1}}@keyframes jtn-slosh{0%{transform:translateY(calc(var(--_full) + 16px))}to{transform:translateY(calc(var(--_full) + 2px))}}@keyframes jtn-chase{to{stroke-dashoffset:-1}}.jtn-toast[data-side]{position:fixed;z-index:var(--jtn-z-index, 1000);width:max-content;max-width:min(300px,calc(100vw - 16px));min-height:0;transform-origin:var(--_ox) var(--_oy)}.jtn-toast[data-side] .jtn-drop{position:absolute}.jtn-toast[data-side=top]{padding-bottom:23px}.jtn-toast[data-side=bottom]{padding-top:23px}.jtn-toast[data-side=right]{padding-left:27px}.jtn-toast[data-side=left]{padding-right:27px}.jtn-toast[data-side=top] .jtn-drop{left:calc(var(--_tip) - 16px);bottom:-13px}.jtn-toast[data-side=bottom] .jtn-drop{left:calc(var(--_tip) - 16px);top:-13px}.jtn-toast[data-side=right] .jtn-drop{top:calc(var(--_tip) - 16px);left:-13px}.jtn-toast[data-side=left] .jtn-drop{top:calc(var(--_tip) - 16px);right:-13px}.jtn-stack{--_inset: var(--jtn-inset, 16px);position:fixed;z-index:var(--jtn-z-index, 1000);width:min(var(--jtn-width, 360px),calc(100vw - 2 * var(--_inset)));display:flex;flex-direction:column;gap:8px;pointer-events:none;transition:top .2s,bottom .2s}.jtn-stack[data-position^=top]{top:calc(var(--_inset) + var(--_shift, 0px))}.jtn-stack[data-position^=bottom]{bottom:calc(var(--_inset) + var(--_shift, 0px))}.jtn-stack[data-position$=left]{left:var(--_inset)}.jtn-stack[data-position$=right]{right:var(--_inset)}.jtn-stack[data-position$=center]{left:50%;translate:-50% 0}@media(max-width:520px){.jtn-stack[data-position]{left:var(--_inset);right:var(--_inset);width:auto;translate:none;align-items:center}}.jtn-toast[data-state=open]{animation:jtn-rise .24s cubic-bezier(.2,.8,.3,1)}.jtn-toast[data-side][data-state=open]{animation:jtn-grow .3s cubic-bezier(.2,.9,.3,1.12)}.jtn-toast[data-state=closing]{opacity:0;transform:translateY(6px);transition:opacity .16s,transform .16s ease-in,translate .16s}.jtn-toast[data-side][data-state=closing]{transform:scale(.3)}@keyframes jtn-rise{0%{opacity:0;transform:translateY(12px)}}@keyframes jtn-grow{0%{opacity:0;transform:scale(.12)}}@media(prefers-reduced-motion:reduce){.jtn-stack{transition:none}.jtn-toast[data-state],.jtn-toast[data-side][data-state]{animation:none;transform:none;transition:opacity .1s}.jtn-toast[data-timed] :is(.jtn-level,.jtn-time){animation-timing-function:steps(1,end)!important}.jtn-toast[data-type=loading] :is(.jtn-level,.jtn-time),.jtn-fizz i,.jtn-level:before{animation:none}}@media(forced-colors:active){.jtn-liquid{opacity:0}.jtn-toast :is(.jtn-icon,.jtn-edge,.jtn-time){stroke:CanvasText}}.jtn-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
 <script id="toast-2-js">
-/*
- * Preview of the js-toast-notifier 2.0 design, for the demo page.
- * This is not the released library: it exists to try the look and the planned API.
- */
-(() => {
-  const ICONS = {
-    success: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    error: '<path d="M7 7l10 10M17 7L7 17"/>',
-    warning: '<path d="M12 5v9M12 18.5v.01"/>',
-    info: '<path d="M12 11v8M12 5.5v.01"/>',
-    neutral: '<path d="M6 12h12"/>',
-    loading: '',
-  };
-  const CLOSE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  // Half of each droplet, from the tip out to the toast's edge, as Bezier points:
-  // [distance from the tip along the edge, distance past the edge]. The other half
-  // mirrors it. "spread" flows into a long edge; "nose" takes over a short edge whole.
-  const DROP = {
-    tip: 21,
-    spread: (s) => [[2, 21], [3.4, 20], [4.8, 18.2], [6.8, 15.6], [8.7, 12.8], [11, 10], [15.5, 4.6], [s * 0.6, 0], [s, 0]],
-    nose: (d) => [[1.8, 21], [3, 20.2], [4.2, 18.6], [7, 14.7], [10, 11.8], [14, 8.6], [20, 3.8], [d, -4], [d, -18]],
-  };
-  const SHAPES = {
-    drop: DROP,
-    solid: DROP,
-    ring: DROP,
-    teardrop: {
-      tip: 25,
-      spread: (s) => [[0.6, 16.5], [3.6, 14.6], [10.5, 9], [15.5, 5], [s * 0.6, 0], [s, 0]],
-      nose: (d) => [[0.5, 17], [4, 15.4], [11, 10.2], [18, 5], [d, -3], [d, -18]],
-    },
-    bubbles: {
-      tip: 12,
-      spread: (s) => [[12, 12], [15, 0], [s, 0]],
-      nose: (d) => [[15, 12], [d, 3], [d, -18]],
-      beads: [[17.5, 3], [23.25, 1.75]],
-    },
-  };
-  const BLEED = 32; // How far the skin reaches past the toast. Matches .jtn-shadow
-  const CURVE = 0.5523; // Bezier handle length for a quarter circle
-
-  // One closed path around the toast, clockwise from the tip. "u" runs along the
-  // edge that has the tip and "v" points out of the toast, so every side is the same.
-  function outline(width, height, radius, side, tip, shape) {
-    const upright = side === 'top' || side === 'bottom';
-    const length = upright ? width : height;
-    const depth = upright ? height : width;
-    const r = Math.min(radius, width / 2, height / 2);
-    const at = {
-      top: ([u, v]) => [width - u, height + v],
-      bottom: ([u, v]) => [u, -v],
-      right: ([u, v]) => [-v, height - u],
-      left: ([u, v]) => [width + v, u],
-    }[side || 'right'];
-    const print = (points) => points.map((point) => at(point).map((n) => +(n + BLEED).toFixed(2)).join(' ')).join(' ');
-    const middle = !side ? length / 2 : side === 'top' || side === 'right' ? length - tip : tip;
-
-    const half = (sign) => {
-      if (!side) return [[middle, 0], [middle, 0], [middle, 0], [middle, 0]];
-      const room = sign > 0 ? length - middle : middle;
-      const end = room - r >= 18 ? shape.spread(Math.min(32, room - r)) : shape.nose(room);
-      return [[0, shape.tip], ...end].map(([u, v]) => [middle + sign * u, v]);
-    };
-    const out = half(1);
-    const back = half(-1).reverse();
-    const k = r * (1 - CURVE);
-    // A nose already ends on the next edge, so that corner needs no curve
-    const corner = (point, from, a, b, to) => point[1] < 0 ? '' : `L${print([from])}C${print([a, b, to])}`;
-    let path = `M${print([out[0]])}C${print(out.slice(1))}`;
-    path += corner(out.at(-1), [length - r, 0], [length - k, 0], [length, -k], [length, -r]);
-    path += `L${print([[length, r - depth]])}C${print([[length, k - depth], [length - k, -depth], [length - r, -depth]])}`;
-    path += `L${print([[r, -depth]])}C${print([[k, -depth], [0, k - depth], [0, r - depth]])}`;
-    path += back[0][1] < 0 ? `L${print([back[0]])}` : `L${print([[0, -r]])}C${print([[0, -k], [k, 0], [r, 0]])}L${print([back[0]])}`;
-    path += `C${print(back.slice(1))}Z`;
-    let beads = '';
-    for (const [v, size] of (side && shape.beads) || []) {
-      const c = size * CURVE;
-      beads += `M${print([[middle, v + size]])}C${print([
-        [middle + c, v + size], [middle + size, v + c], [middle + size, v],
-        [middle + size, v - c], [middle + c, v - size], [middle, v - size],
-        [middle - c, v - size], [middle - size, v - c], [middle - size, v],
-        [middle - size, v + c], [middle - c, v + size], [middle, v + size],
-      ])}Z`;
-    }
-    return [path, beads];
-  }
-  const SIDES = ['top', 'bottom', 'right', 'left'];
-  const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
-  const GAP = 26; // Room for the droplet between the toast and the anchor
-  const MARGIN = 8;
-  const TIP_INSET = 26;
-
-  const clamp = (value, min, max) => Math.max(min, Math.min(value, Math.max(min, max)));
-  const make = (tag, className, text) => {
-    const element = document.createElement(tag);
-    element.className = className;
-    if (text) element.textContent = text;
-    return element;
-  };
-
-  let live;
-  function announce(text) {
-    if (!live) {
-      live = make('div', 'jtn-live');
-      live.setAttribute('role', 'status');
-      document.body.append(live);
-    }
-    live.textContent = text;
-  }
-
-  // Stacks on the same edge can meet when the screen is narrow, whichever notifier
-  // made them. Move each one past any earlier stack that is in its way.
-  function arrange() {
-    for (const edge of ['top', 'bottom']) {
-      const placed = [];
-      for (const stack of document.querySelectorAll(`.jtn-stack[data-position^="${edge}"]`)) {
-        const { left, right, height } = stack.getBoundingClientRect();
-        let offset = 16;
-        if (height) {
-          for (const other of placed) {
-            if (left < other.right && right > other.left) offset = Math.max(offset, other.end + 8);
-          }
-          placed.push({ left, right, end: offset + height });
-        }
-        // Slide a stack that is already showing. A new one starts in its place, so it
-        // never covers its neighbor on the way there
-        const appearing = height && !stack.showing;
-        stack.showing = height > 0;
-        if (appearing) stack.style.transition = 'none';
-        stack.style[edge] = `${offset}px`;
-        if (appearing) {
-          stack.getBoundingClientRect();
-          stack.style.transition = '';
-        }
-      }
-    }
-  }
-
-  class ToastPreview {
-    constructor(options = {}) {
-      this.options = { position: 'bottom-right', timeout: 5000, max: 5, droplet: 'drop', glossy: true, closeButton: true, pauseOnHover: true, ...options };
-      this.open = new Set();
-      this.queue = [];
-      addEventListener('keydown', (e) => { if (e.key === 'Escape') this.open.forEach((toast) => toast.close()); });
-      const follow = () => this.open.forEach((toast) => toast.follow());
-      addEventListener('resize', follow);
-      addEventListener('scroll', follow, true);
-    }
-
-    show(title, options = {}) {
-      const toast = new Toast(this, title, { type: 'neutral', ...this.options, ...options });
-      const stacked = [...this.open].filter((other) => !other.options.anchor).length;
-      if (!toast.options.anchor && stacked >= this.options.max) this.queue.push(toast);
-      else toast.mount();
-      return toast;
-    }
-
-    hide(toast) { toast?.close(); }
-
-    async promise(promise, { loading, success, error }, options) {
-      const toast = this.loading(loading, options);
-      try {
-        const result = await promise;
-        toast.update({ type: 'success', title: success });
-        return result;
-      } catch (reason) {
-        toast.update({ type: 'error', title: error });
-        throw reason;
-      }
-    }
-  }
-  for (const type of ['success', 'error', 'warning', 'info', 'loading']) {
-    ToastPreview.prototype[type] = function (title, options) { return this.show(title, { ...options, type }); };
-  }
-
-  class Toast {
-    constructor(notifier, title, options) {
-      this.notifier = notifier;
-      this.options = { ...options, title };
-      this.element = this.build();
-    }
-
-    build() {
-      const { droplet, glossy, color, className, action, closeButton, pauseOnHover } = this.options;
-      const style = droplet in SHAPES ? droplet : 'drop';
-      const root = make('div', `jtn-toast ${className || ''}`.trim());
-      root.dataset.drop = style;
-      this.shape = SHAPES[style];
-      if (color) root.style.setProperty('--_c', color);
-      if (!pauseOnHover) root.dataset.noPause = '';
-      if (!glossy) root.dataset.flat = '';
-
-      const skin = make('div', 'jtn-shadow');
-      skin.setAttribute('aria-hidden', 'true');
-      skin.innerHTML = '<div class="jtn-skin"><div class="jtn-liquid"><div class="jtn-level"></div>'
-        + (style === 'bubbles' ? '<div class="jtn-fizz"><i></i><i></i><i></i><i></i></div>' : '')
-        + '</div><svg class="jtn-edge"><path/>'
-        + (style === 'bubbles' ? '<path class="jtn-beads"/>' : '')
-        + (style === 'ring' ? '<path class="jtn-time" pathLength="1"/>' : '')
-        + '</svg></div>';
-      const drop = make('div', 'jtn-drop');
-      drop.setAttribute('aria-hidden', 'true');
-      drop.innerHTML = '<svg class="jtn-icon" viewBox="0 0 24 24"></svg>';
-      this.body = make('div', 'jtn-body');
-      root.append(skin, drop, this.body);
-
-      if (action) {
-        this.action = make('button', 'jtn-action', action.label);
-        this.action.type = 'button';
-        this.action.onclick = () => { this.close(); action.onClick?.(); };
-        root.append(this.action);
-      }
-      if (closeButton) {
-        const close = make('button', 'jtn-close');
-        close.type = 'button';
-        close.setAttribute('aria-label', 'Dismiss');
-        close.innerHTML = CLOSE;
-        close.onclick = () => this.close();
-        root.append(close);
-      }
-      root.addEventListener('animationend', (e) => { if (e.animationName.startsWith('jtn-time')) this.close(); });
-      return root;
-    }
-
-    fill() {
-      const { type, title, description, timeout } = this.options;
-      const root = this.element;
-      root.dataset.type = type;
-      root.querySelector('.jtn-icon').innerHTML = ICONS[type] ?? '';
-      const parts = [make('div', 'jtn-title', title)];
-      if (description) {
-        parts.push(make('div', 'jtn-desc', description));
-        if (this.action) parts.push(this.action);
-      }
-      this.body.replaceChildren(...parts);
-      root.toggleAttribute('data-timed', type !== 'loading' && timeout > 0);
-      root.style.setProperty('--_timeout', `${timeout}ms`);
-      announce([title, description].filter(Boolean).join('. '));
-    }
-
-    mount() {
-      const { notifier, element, options } = this;
-      if (this.closed) return;
-      notifier.open.add(this);
-      this.fill();
-      if (options.anchor) document.body.append(element);
-      else {
-        const position = options.position;
-        let stack = document.querySelector(`.jtn-stack[data-position="${position}"]`);
-        if (!stack) {
-          stack = make('div', 'jtn-stack');
-          stack.dataset.position = position;
-          document.body.append(stack);
-        }
-        // The newest toast is always nearest the edge
-        stack[position.startsWith('top') ? 'prepend' : 'append'](element);
-      }
-      this.follow();
-      // The outline is drawn to size, so draw it again when the text or font changes
-      this.resized = new ResizeObserver(() => this.follow());
-      this.resized.observe(element);
-      element.dataset.state = 'open';
-    }
-
-    update(changes) {
-      Object.assign(this.options, changes);
-      if (this.closed || !this.element.isConnected) return;
-      this.fill();
-      this.follow();
-    }
-
-    close() {
-      if (this.closed) return;
-      this.closed = true;
-      this.element.dataset.state = 'closing';
-      this.element.dispatchEvent(new CustomEvent('toastClosed'));
-      setTimeout(() => {
-        const { notifier } = this;
-        this.resized?.disconnect();
-        this.element.remove();
-        arrange();
-        notifier.open.delete(this);
-        notifier.queue.shift()?.mount();
-      }, 180);
-    }
-
-    follow() {
-      const { anchor, position } = this.options;
-      if (!anchor) {
-        this.draw();
-        return arrange();
-      }
-      const root = this.element;
-      const a = anchor.getBoundingClientRect();
-      const viewWidth = document.documentElement.clientWidth;
-      const viewHeight = innerHeight;
-      const room = { top: a.top, bottom: viewHeight - a.bottom, left: a.left, right: viewWidth - a.right };
-      const needs = (side) => {
-        root.dataset.side = side; // Padding depends on the side, so measure with it set
-        return (side === 'top' || side === 'bottom' ? root.offsetHeight : root.offsetWidth) + GAP + MARGIN;
-      };
-      const wanted = SIDES.includes(position) ? position : 'top';
-      const side = [wanted, OPPOSITE[wanted], ...SIDES].find((name) => room[name] >= needs(name)) || (room.top > room.bottom ? 'top' : 'bottom');
-      root.dataset.side = side;
-
-      const width = root.offsetWidth;
-      const height = root.offsetHeight;
-      const centerX = a.left + a.width / 2;
-      const centerY = a.top + a.height / 2;
-      let x, y, tip, originX, originY;
-      if (side === 'top' || side === 'bottom') {
-        x = clamp(centerX - width / 2, MARGIN, viewWidth - width - MARGIN);
-        y = side === 'top' ? a.top - GAP - height : a.bottom + GAP;
-        tip = originX = clamp(centerX - x, TIP_INSET, width - TIP_INSET);
-        originY = side === 'top' ? height + GAP : -GAP;
-      } else {
-        y = clamp(centerY - height / 2, MARGIN, viewHeight - height - MARGIN);
-        x = side === 'left' ? a.left - GAP - width : a.right + GAP;
-        tip = originY = height < TIP_INSET * 2 ? height / 2 : clamp(centerY - y, TIP_INSET, height - TIP_INSET);
-        originX = side === 'left' ? width + GAP : -GAP;
-      }
-      root.style.left = `${x}px`;
-      root.style.top = `${y}px`;
-      root.style.setProperty('--_tip', `${tip}px`);
-      root.style.setProperty('--_ox', `${originX}px`);
-      root.style.setProperty('--_oy', `${originY}px`);
-      this.draw(side, tip);
-    }
-
-    draw(side, tip) {
-      const root = this.element;
-      const width = root.offsetWidth;
-      const height = root.offsetHeight;
-      const { borderTopLeftRadius, direction } = getComputedStyle(root);
-      const [path, beads] = outline(width, height, parseFloat(borderTopLeftRadius) || 0, side, tip, this.shape);
-      if (path === this.path) return;
-      this.path = path;
-      root.querySelectorAll('.jtn-edge path').forEach((line) => line.setAttribute('d', line.matches('.jtn-beads') ? beads : path));
-
-      // The icon's center, and where the liquid is when full and empty
-      const drop = root.querySelector('.jtn-drop');
-      const x = drop.offsetLeft + 16;
-      const y = drop.offsetTop + 16;
-      const full = side ? (side === 'bottom' ? -11 : y - 9) : height * 0.26;
-      const empty = side ? (side === 'top' ? height + this.shape.tip + 2 : y + 22) : height + 2;
-      const pool = side === 'bottom' ? y - 9 : y + 9;
-      const values = { '--_x': x, '--_y': y, '--_pool': pool, '--_full': full, '--_empty': empty };
-      for (const name in values) root.style.setProperty(name, `${(values[name] + BLEED).toFixed(1)}px`);
-      // The two empty corners keep the clip's bounds clear of the shape. Without them, Chrome
-      // lets a line of liquid through along the edge at screen scales like 150%
-      const corners = `M0 0h0M${width + BLEED * 2} ${height + BLEED * 2}h0`;
-      root.style.setProperty('--_outline', `path("${path}${beads}${corners}")`);
-      root.style.setProperty('--_away', direction === 'rtl' ? 'left' : 'right');
-    }
-  }
-
-  window.ToastPreview = ToastPreview;
-})();
+/*! js-toast-notifier 2.0.0-beta.1 | MIT */
+(function(g,f){if(typeof module=="object"&&module.exports)f(module);else{var m={exports:{}};f(m);g.ToastNotifier=m.exports.ToastNotifier}})(typeof globalThis<"u"?globalThis:self,function(module){
+"use strict";var j=Object.defineProperty;var K=Object.getOwnPropertyDescriptor;var U=Object.getOwnPropertyNames;var G=Object.prototype.hasOwnProperty;var Y=(i,t)=>{for(var e in t)j(i,e,{get:t[e],enumerable:!0})},Z=(i,t,e,o)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of U(t))!G.call(i,n)&&n!==e&&j(i,n,{get:()=>t[n],enumerable:!(o=K(t,n))||o.enumerable});return i};var J=i=>Z(j({},"__esModule",{value:!0}),i);var rt={};Y(rt,{ToastNotifier:()=>$,default:()=>st});module.exports=J(rt);function b(i,t){let e=document.createElement(i);return e.className=t,e}function O(i,t){i.replaceChildren(...t==null||t===""?[]:[t])}var A=[];function H(){A[0]?.isConnected||!document.body||(A=["polite","assertive"].map(i=>{let t=b("div","jtn-live");return t.setAttribute("aria-live",i),document.body.append(t),t}))}function _(i,t){H();let e=b("div","");e.textContent=i,A[t?1:0].append(e),setTimeout(()=>e.remove(),5e3)}function z(i){let t=document.querySelector(`.jtn-stack[data-position="${i}"]`);return t||(t=b("div","jtn-stack"),t.dataset.position=i,t.style.transition="none",document.body.append(t)),t}function P(){for(let i of["top","bottom"]){let t=[];for(let e of document.querySelectorAll(`.jtn-stack[data-position^="${i}"]`)){if(!e.childElementCount){e.remove();continue}let{left:o,right:n,height:s}=e.getBoundingClientRect(),h=0;for(let l of t)o<l.right&&n>l.left&&(h=Math.max(h,l.end+8));t.push({left:o,right:n,end:h+s}),e.style.setProperty("--_shift",`${h}px`),e.style.transition&&(e.getBoundingClientRect(),e.style.transition="")}}}var D={tip:21,spread:i=>[[2,21],[3.4,20],[4.8,18.2],[6.8,15.6],[8.7,12.8],[11,10],[15.5,4.6],[i*.6,0],[i,0]],nose:i=>[[1.8,21],[3,20.2],[4.2,18.6],[7,14.7],[10,11.8],[14,8.6],[20,3.8],[i,-4],[i,-18]]},N={drop:D,solid:D,ring:D,teardrop:{tip:25,spread:i=>[[.6,16.5],[3.6,14.6],[10.5,9],[15.5,5],[i*.6,0],[i,0]],nose:i=>[[.5,17],[4,15.4],[11,10.2],[18,5],[i,-3],[i,-18]]},bubbles:{tip:12,spread:i=>[[12,12],[15,0],[i,0]],nose:i=>[[15,12],[i,3],[i,-18]],beads:[[17.5,3],[23.25,1.75]]}},C=32,q=.5523;function R(i,t,e,o,n,s=0){let h=n==="top"||n==="bottom",l=h?i:t,u=h?t:i,r=Math.min(e,i/2,t/2),v=([p,c])=>n==="top"?[i-p,t+c]:n==="bottom"?[p,-c]:n==="left"?[i+c,p]:[-c,t-p],a=(...p)=>p.map(c=>v(c).map(T=>+(T+C).toFixed(2)).join(" ")).join(" "),d=n?n==="top"||n==="right"?l-s:s:l/2,y=p=>{if(!n)return[[d,0],[d,0],[d,0],[d,0]];let c=p>0?l-d:d,T=c-r>=18?o.spread(Math.min(32,c-r)):o.nose(c);return[[0,o.tip],...T].map(([W,X])=>[d+p*W,X])},m=y(1),E=y(-1).reverse(),f=r*(1-q),g=`M${a(m[0])}C${a(...m.slice(1))}`;m[m.length-1][1]>=0&&(g+=`L${a([l-r,0])}C${a([l-f,0],[l,-f],[l,-r])}`),g+=`L${a([l,r-u])}C${a([l,f-u],[l-f,-u],[l-r,-u])}`,g+=`L${a([r,-u])}C${a([f,-u],[0,f-u],[0,r-u])}`,E[0][1]>=0&&(g+=`L${a([0,-r])}C${a([0,-f],[f,0],[r,0])}`),g+=`L${a(E[0])}C${a(...E.slice(1))}Z`;let w="";for(let[p,c]of n&&o.beads||[]){let T=c*q;w+=`M${a([d,p+c])}C${a([d+T,p+c],[d+c,p+T],[d+c,p],[d+c,p-T],[d+T,p-c],[d,p-c],[d-T,p-c],[d-c,p-T],[d-c,p],[d-c,p+T],[d-T,p+c],[d,p+c])}Z`}return[g,w]}var I={success:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',error:'<path d="M7 7l10 10M17 7L7 17"/>',warning:'<path d="M12 5v9M12 18.5v.01"/>',info:'<path d="M12 11v8M12 5.5v.01"/>',neutral:'<path d="M6 12h12"/>',loading:'<path d="M5.5 12h.01M12 12h.01M18.5 12h.01"/>'},Q='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',F=["top","bottom","right","left"],tt={top:"bottom",bottom:"top",left:"right",right:"left"},L=26,x=8,M=26,et=56,ot=70,nt={type:"neutral",timeout:5e3,droplet:"drop",glossy:!0,closeButton:!0,closeLabel:"Dismiss",pauseOnHover:!0},k=(i,t,e)=>Math.max(t,Math.min(i,Math.max(t,e))),it=i=>F.includes(i),B=i=>i==="top"||i==="bottom"?`${i}-center`:/^(top|bottom)-(left|center|right)$/.test(i||"")?i:void 0,S=class{constructor(t,e){this.notifier=t;this.own=e;let o=this.element=b("div","jtn-toast");this.skin.setAttribute("aria-hidden","true"),this.drop.setAttribute("aria-hidden","true"),this.action.type=this.closer.type="button",this.closer.innerHTML=Q,this.body.append(this.titleLine,this.descLine),o.append(this.skin,this.drop,this.body,this.action,this.closer),this.set(e),this.closer.onclick=()=>this.close(),this.action.onclick=()=>{let{action:n}=this.options;this.close(),n?.onClick?.()},o.addEventListener("animationend",n=>{n.animationName.startsWith("jtn-time")&&this.close()}),o.addEventListener("pointerenter",n=>{n.pointerType!=="touch"&&this.options.pauseOnHover&&this.pause("hover",!0)}),o.addEventListener("pointerleave",()=>this.pause("hover",!1)),o.addEventListener("focusin",n=>{o.contains(n.relatedTarget)||(this.from=n.relatedTarget),this.pause("focus",!0)}),o.addEventListener("focusout",n=>this.pause("focus",o.contains(n.relatedTarget))),this.swipe()}notifier;own;element;state="waiting";options;anchor;skin=b("div","jtn-shadow");drop=b("div","jtn-drop");body=b("div","jtn-body");titleLine=b("div","jtn-title");descLine=b("div","jtn-desc");action=b("button","jtn-action");closer=b("button","jtn-close");paused=new Set;resized;path="";from;get id(){return this.own.id}get stacked(){return!this.anchor}get needsPlace(){return!this.findAnchor()}set(t){this.own=t;let e=o=>Object.fromEntries(Object.entries(o).filter(([,n])=>n!==void 0));this.options={...nt,title:t.title,...e(this.notifier.options),...e(t)},this.options.type in I||(this.options.type="neutral"),this.options.droplet in N||(this.options.droplet="drop"),this.render(),this.state==="open"&&this.place()}update(t){(this.state==="waiting"||this.state==="open")&&this.set({...this.own,...t})}render(){let{element:t,options:e,drop:o,body:n,action:s}=this,{type:h,droplet:l,color:u,icon:r,title:v,description:a,closeLabel:d}=e;if(t.className=`jtn-toast ${e.className||""}`.trim(),t.dataset.type=h,t.toggleAttribute("data-flat",!e.glossy),u?t.style.setProperty("--_c",u):t.style.removeProperty("--_c"),t.dataset.drop!==l&&(t.dataset.drop=l,this.path="",this.skin.innerHTML='<div class="jtn-skin"><div class="jtn-liquid"><div class="jtn-level"></div>'+(l==="bubbles"?'<div class="jtn-fizz"><i></i><i></i><i></i><i></i></div>':"")+'</div><svg class="jtn-edge"><path/>'+(l==="bubbles"?'<path class="jtn-beads"/>':"")+(l==="ring"?'<path class="jtn-time" pathLength="1"/>':"")+"</svg></div>"),r){let m=b("span","jtn-icon");O(m,r),o.replaceChildren(m)}else o.innerHTML=`<svg class="jtn-icon" viewBox="0 0 24 24">${I[h]}</svg>`;O(this.titleLine,v),O(this.descLine,a),this.descLine.hidden=!a,this.closer.hidden=!e.closeButton,this.closer.setAttribute("aria-label",d),s.hidden=!e.action,s.textContent=e.action?.label??"";let y=a?n:t;if(s.parentElement!==y){let m=document.activeElement===s;a?n.append(s):this.closer.before(s),m&&s.focus()}}findAnchor(){let{anchor:t}=this.options,e=typeof t=="function"?t():t;return e?.isConnected?e:null}place(){let{element:t,options:e,notifier:o}=this;if(this.anchor=this.findAnchor(),this.anchor)t.parentElement!==document.body&&document.body.append(t);else{delete t.dataset.side;let n=B(e.position)||B(o.options.position)||"bottom-right",s=z(n);t.parentElement!==s&&s[n.startsWith("top")?"prepend":"append"](t)}t.removeAttribute("data-timed"),this.path="",this.follow(),this.anchor&&P(),this.state==="waiting"&&(this.state="open",t.dataset.state="open",t.dispatchEvent(new CustomEvent("toastOpened",{bubbles:!0,detail:{toast:this}}))),t.style.setProperty("--_timeout",`${e.timeout}ms`),t.toggleAttribute("data-timed",e.type!=="loading"&&e.timeout>0),this.pause("hidden",document.hidden),this.resized?.disconnect(),this.resized=new ResizeObserver(()=>t.isConnected?this.follow():this.remove()),this.resized.observe(t),this.anchor&&this.resized.observe(this.anchor),_([this.titleLine,this.descLine].map(n=>n.textContent).filter(Boolean).join(". "),e.type==="error")}pause(t,e){this.paused[e?"add":"delete"](t),this.element.toggleAttribute("data-paused",this.paused.size>0)}close(){let{element:t}=this;if(this.state==="waiting")return this.remove();this.state==="open"&&(this.state="closing",t.contains(document.activeElement)&&this.from?.focus?.({preventScroll:!0}),t.dataset.state="closing",t.dispatchEvent(new CustomEvent("toastClosed",{bubbles:!0,detail:{toast:this}})),setTimeout(()=>this.remove(),180))}remove(){if(this.state==="gone")return;let t=this.state!=="waiting";this.state="gone",this.resized?.disconnect(),this.element.remove(),t&&P(),this.notifier.left(this)}follow(){let{element:t,anchor:e}=this;if(!e)return this.draw(),P();let o=e.getBoundingClientRect();if(t.dataset.side&&!o.width&&!o.height)return;let n=document.documentElement.clientWidth,s=innerHeight,h={top:o.top,bottom:s-o.bottom,left:o.left,right:n-o.right},l=p=>(t.dataset.side=p,(p==="top"||p==="bottom"?t.offsetHeight:t.offsetWidth)+L+x),u=[this.options.position,this.notifier.options.position].find(it)||"top",r=[u,tt[u],...F].find(p=>h[p]>=l(p))||(h.top>h.bottom?"top":"bottom");t.dataset.side=r;let v=t.offsetWidth,a=t.offsetHeight,d=o.left+o.width/2,y=o.top+o.height/2,m,E,f,g,w;r==="top"||r==="bottom"?(m=k(d-v/2,x,n-v-x),E=r==="top"?o.top-L-a:o.bottom+L,f=g=k(d-m,M,v-M),w=r==="top"?a+L:-L):(E=k(y-a/2,x,s-a-x),m=r==="left"?o.left-L-v:o.right+L,f=w=a<M*2?a/2:k(y-E,M,a-M),g=r==="left"?v+L:-L),t.style.left=`${m}px`,t.style.top=`${E}px`,this.measure({"--_tip":f,"--_ox":g,"--_oy":w}),this.draw(r,f)}measure(t){for(let e in t)this.element.style.setProperty(e,`${+t[e].toFixed(1)}px`)}draw(t,e){let{element:o,drop:n,skin:s}=this,{droplet:h,glossy:l}=this.options,u=o.offsetWidth,r=o.offsetHeight,v=N[h],{borderTopLeftRadius:a,direction:d}=getComputedStyle(o),[y,m]=R(u,r,parseFloat(a)||0,v,t,e);if(y===this.path)return;this.path=y,s.querySelectorAll(".jtn-edge path").forEach(c=>c.setAttribute("d",c.matches(".jtn-beads")?m:y));let E=n.offsetLeft+16,f=n.offsetTop+16,g=t==="bottom"?-11:t?f-9:r*.26,w=t==="top"?r+v.tip+2:t?f+22:r+2;l||(g=r*.6,w=r+et+(t==="top"?v.tip:0)),this.measure({"--_x":E+C,"--_y":f+C,"--_pool":(t==="bottom"?f-9:f+9)+C,"--_full":g+C,"--_empty":w+C});let p=`M0 0h0M${u+C*2} ${r+C*2}h0`;o.style.setProperty("--_outline",`path("${y}${m}${p}")`),o.style.setProperty("--_away",d==="rtl"?"left":"right")}swipe(){let{element:t}=this,e,o=0;t.addEventListener("pointerdown",s=>{s.pointerType!=="touch"||!s.isPrimary||(e=s,o=0)}),t.addEventListener("pointermove",s=>{!e||s.pointerId!==e.pointerId||(o=s.clientX-e.clientX,!(Math.abs(o)<8&&!t.hasAttribute("data-swiping"))&&(t.hasAttribute("data-swiping")||(t.toggleAttribute("data-swiping",!0),t.setPointerCapture(s.pointerId),this.pause("swipe",!0)),t.style.translate=`${o}px`))});let n=s=>{!e||s.pointerId!==e.pointerId||(e=void 0,t.hasAttribute("data-swiping")&&(t.removeAttribute("data-swiping"),this.pause("swipe",!1),s.type==="pointerup"&&Math.abs(o)>=ot?(t.style.translate=`${o*2}px`,this.close()):t.style.translate=""))};t.addEventListener("pointerup",n),t.addEventListener("pointercancel",n)}};var V=typeof document>"u",$=class{options;open=new Set;queue=[];listening;lives=0;constructor(t={}){this.options=t,V||H()}show(t,e={}){if(V)return{element:void 0,id:e.id,update(){},close(){}};let o={...e,title:t},n=e.id&&[...this.open,...this.queue].find(h=>h.id===e.id&&h.state!=="closing");if(n)return n.set(o),n;let s=new S({options:this.options,left:h=>this.left(h)},o);return s.needsPlace&&this.isFull()?this.queue.push(s):this.mount(s),s}success(t,e){return this.show(t,{...e,type:"success"})}error(t,e){return this.show(t,{...e,type:"error"})}warning(t,e){return this.show(t,{...e,type:"warning"})}info(t,e){return this.show(t,{...e,type:"info"})}loading(t,e){return this.show(t,{...e,type:"loading"})}promise(t,e,o){let n=this.loading(e.loading,o),{lives:s}=this,h=(u,r,v)=>{if(s!==this.lives)return;let a=typeof r=="function"?r(v):r;if(a==null)return n.close();n instanceof S&&/closing|gone/.test(n.state)?this.show(a,{...o,type:u}):n.update({type:u,title:a})},l=typeof t=="function"?t():t;return l.then(u=>h("success",e.success,u),u=>h("error",e.error,u)),l}hide(t){typeof t=="string"?[...this.open,...this.queue].filter(({id:e})=>e===t).forEach(e=>e.close()):t?.close()}destroy(){this.lives++;for(let t of[...this.queue.splice(0),...this.open])t.remove()}isFull(){let{max:t=5}=this.options;return t>0&&[...this.open].filter(e=>e.stacked).length>=t}mount(t){this.open.add(t),this.listen(),t.place()}left(t){for(this.open.delete(t),this.queue=this.queue.filter(e=>e!==t);this.queue.length&&!this.isFull();)this.mount(this.queue.shift());this.open.size||(this.listening?.abort(),this.listening=void 0)}listen(){if(this.listening)return;this.listening=new AbortController;let{signal:t}=this.listening,e=o=>()=>this.open.forEach(o);addEventListener("resize",e(o=>o.follow()),{signal:t}),addEventListener("scroll",e(o=>o.stacked||o.follow()),{signal:t,capture:!0,passive:!0}),document.addEventListener("visibilitychange",e(o=>o.pause("hidden",document.hidden)),{signal:t}),document.addEventListener("keydown",o=>{o.key==="Escape"&&this.open.forEach(n=>n.close())},{signal:t})}},st=$;
+});
 </script>
 <style>
 :root {
@@ -648,7 +128,7 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; vertical-align: top; padding: 11px 20px 11px 0; border-bottom: 1px solid var(--line); }
 th { font-weight: 600; }
 td:last-child, th:last-child { padding-right: 0; }
-td:first-child code { white-space: nowrap; }
+td:first-child code, td:nth-child(2) code { white-space: nowrap; }
 .sub { margin: 44px 0 12px; }
 .note { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 16px 18px; max-width: none; margin-top: 24px; }
 ul { margin: 0; padding-left: 1.2em; max-width: 68ch; display: grid; gap: 6px; }
@@ -676,6 +156,7 @@ footer { border-top: 1px solid var(--line); padding-block: 28px 48px; color: var
   .bar nav { column-gap: 14px; }
   .screen span { font-size: .875rem; }
   .pair { grid-template-columns: minmax(0, 1fr); }
+  td:first-child code { white-space: normal; }
   .options thead { display: none; }
   .options tr { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding-block: 12px; border-bottom: 1px solid var(--line); }
   .options td { border: 0; padding: 0; }
@@ -709,7 +190,8 @@ footer { border-top: 1px solid var(--line); padding-block: 28px 48px; color: var
       <div class="intro">
         <h1>Toasts that point at what changed</h1>
         <p>Attach a notification to any element, or stack them in a corner of the screen. Plain JavaScript, no dependencies.</p>
-        <div class="code"><pre><code>npm install js-toast-notifier</code></pre></div>
+        <div class="code" data-for="2"><pre><code>npm install js-toast-notifier@beta</code></pre></div>
+        <div class="code" data-for="1"><pre><code>npm install js-toast-notifier</code></pre></div>
       </div>
 
       <div class="side">
@@ -727,10 +209,10 @@ footer { border-top: 1px solid var(--line); padding-block: 28px 48px; color: var
         <fieldset>
           <legend>Version</legend>
           <div class="chips">
-            <label><input type="radio" name="version" value="2" checked><span>2.0 preview</span></label>
-            <label><input type="radio" name="version" value="1"><span>1.x, on npm now</span></label>
+            <label><input type="radio" name="version" value="2" checked><span>2.0 beta</span></label>
+            <label><input type="radio" name="version" value="1"><span>1.x, stable</span></label>
           </div>
-          <p class="hint" data-for="2">2.0 isn’t released yet. Installing from npm gives you 1.x.</p>
+          <p class="hint" data-for="2">2.0 is a beta. Install it with <code>npm install js-toast-notifier@beta</code>.</p>
           <p class="hint" id="missing" role="status" hidden>1.x couldn’t load from the CDN. Check your connection, then reload the page.</p>
         </fieldset>
         <fieldset data-for="2">
@@ -794,7 +276,7 @@ footer { border-top: 1px solid var(--line); padding-block: 28px 48px; color: var
     </div>
 
     <section id="examples">
-      <div class="head"><h2>Examples</h2><p>Each button runs exactly the code beside it. <span data-for="2">These use the planned 2.0 API.</span></p></div>
+      <div class="head"><h2>Examples</h2><p>Each button runs exactly the code beside it.</p></div>
 
       <div data-for="2">
       <div class="recipe">
@@ -898,8 +380,23 @@ toast.show('Your trial ends tonight', {
     </section>
 
     <section id="install">
-      <div class="head"><h2>Install</h2><p>This installs 1.x, the current release.</p></div>
-      <div class="two">
+      <div class="head"><h2>Install</h2><p data-for="2">2.0 is a beta, so its name on npm ends in <code>@beta</code>. Moving from 1.x? Read the <a href="https://github.com/pandeyAmit4/js-toast-notifier/blob/main/MIGRATION.md">migration guide</a>.</p><p data-for="1">1.x is the stable release.</p></div>
+      <div class="two" data-for="2">
+        <div><h3>With a bundler</h3>
+          <div class="code"><pre><code>import ToastNotifier from 'js-toast-notifier';
+import 'js-toast-notifier/style.css';
+
+const toast = new ToastNotifier();
+toast.success('Changes saved');</code></pre></div></div>
+        <div><h3>From a CDN</h3>
+          <div class="code"><pre><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/js-toast-notifier@beta/dist/index.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/js-toast-notifier@beta/dist/index.umd.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const toast = new ToastNotifier();
+  toast.success('Changes saved');
+&lt;/script&gt;</code></pre></div></div>
+      </div>
+      <div class="two" data-for="1">
         <div><h3>With a bundler</h3>
           <div class="code"><pre><code>import ToastNotifier from 'js-toast-notifier';
 import 'js-toast-notifier/dist/toast.css';
@@ -917,7 +414,88 @@ toast.success('Changes saved');</code></pre></div></div>
     </section>
 
     <section id="reference">
-      <div class="head"><h2>Reference for 1.x</h2><p>Pass options to the constructor to set defaults, or to a single call to override them.</p></div>
+      <div data-for="2">
+      <div class="head"><h2>Reference</h2><p>Pass options to the constructor to set defaults, or to a single call to override them.</p></div>
+      <table class="options">
+        <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>type</code></td><td><code>'neutral'</code></td><td><code>success</code>, <code>error</code>, <code>warning</code>, <code>info</code>, <code>loading</code> or <code>neutral</code>.</td></tr>
+          <tr><td><code>description</code></td><td>None</td><td>A second line under the message.</td></tr>
+          <tr><td><code>position</code></td><td><code>'bottom-right'</code></td><td>Where on the screen: <code>top</code> or <code>bottom</code>, then <code>-left</code>, <code>-center</code> or <code>-right</code>. With an anchor: <code>top</code>, <code>right</code>, <code>bottom</code> or <code>left</code>, and it flips if there is no room.</td></tr>
+          <tr><td><code>anchor</code></td><td>None</td><td>The element to attach to, or a function that returns it.</td></tr>
+          <tr><td><code>timeout</code></td><td><code>5000</code></td><td>Milliseconds before it closes. <code>0</code> keeps it open.</td></tr>
+          <tr><td><code>action</code></td><td>None</td><td>One button: <code>{ label, onClick }</code>. The toast closes when it is pressed.</td></tr>
+          <tr><td><code>droplet</code></td><td><code>'drop'</code></td><td><code>drop</code>, <code>teardrop</code>, <code>solid</code>, <code>ring</code> or <code>bubbles</code>.</td></tr>
+          <tr><td><code>glossy</code></td><td><code>true</code></td><td>Waves, and liquid that pools at one end. <code>false</code> gives still, even color.</td></tr>
+          <tr><td><code>color</code></td><td>By type</td><td>Any CSS color. The liquid, tint and icon are mixed from it.</td></tr>
+          <tr><td><code>icon</code></td><td>By type</td><td>Text such as an emoji, or an element.</td></tr>
+          <tr><td><code>className</code></td><td>None</td><td>Class names for the toast.</td></tr>
+          <tr><td><code>closeButton</code></td><td><code>true</code></td><td>Shows the close button.</td></tr>
+          <tr><td><code>closeLabel</code></td><td><code>'Dismiss'</code></td><td>What screen readers call the close button.</td></tr>
+          <tr><td><code>pauseOnHover</code></td><td><code>true</code></td><td>Stops the timer while the pointer is over the toast.</td></tr>
+          <tr><td><code>id</code></td><td>None</td><td>Showing a toast with the id of an open one changes that one instead.</td></tr>
+          <tr><td><code>max</code></td><td><code>5</code></td><td>Most toasts in the corners at once. The rest wait. <code>0</code> removes the limit. For the constructor only.</td></tr>
+        </tbody>
+      </table>
+      <p class="note"><strong>Messages are plain text.</strong> HTML in a string shows up as written, so text from users is safe. For anything richer, pass an element.</p>
+
+      <h3 class="sub">Methods</h3>
+      <table>
+        <thead><tr><th scope="col">Method</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>show(message, options)</code></td><td>Shows a toast and returns it.</td></tr>
+          <tr><td><code>success</code>, <code>error</code>, <code>warning</code>, <code>info</code>, <code>loading</code></td><td>The same, with the type set.</td></tr>
+          <tr><td><code>promise(promise, messages, options)</code></td><td>Shows a loading toast that turns into the result. Returns the promise.</td></tr>
+          <tr><td><code>hide(toast)</code></td><td>Closes a toast. Takes what <code>show</code> returned, or an id.</td></tr>
+          <tr><td><code>destroy()</code></td><td>Removes every toast this notifier made.</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="sub">Change a toast that is open</h3>
+      <div class="code"><pre><code>const upload = toast.loading('Uploading…');
+upload.update({ type: 'success', title: 'Uploaded' });
+upload.close();</code></pre></div>
+
+      <h3 class="sub">Theme</h3>
+      <table class="options">
+        <thead><tr><th scope="col">Variable</th><th scope="col">Light</th><th scope="col">Dark</th></tr></thead>
+        <tbody>
+          <tr><td><code>--jtn-surface</code></td><td><code>#ffffff</code></td><td><code>#23272e</code></td></tr>
+          <tr><td><code>--jtn-text</code></td><td><code>#1b1f24</code></td><td><code>#f1f3f5</code></td></tr>
+          <tr><td><code>--jtn-success</code></td><td><code>#12b886</code></td><td>Same</td></tr>
+          <tr><td><code>--jtn-error</code></td><td><code>#f4483c</code></td><td>Same</td></tr>
+          <tr><td><code>--jtn-warning</code></td><td><code>#ffab00</code></td><td>Same</td></tr>
+          <tr><td><code>--jtn-info</code></td><td><code>#3b82f6</code></td><td>Same</td></tr>
+          <tr><td><code>--jtn-neutral</code></td><td><code>#8593a6</code></td><td>Same</td></tr>
+          <tr><td><code>--jtn-radius</code></td><td><code>14px</code></td><td>Same</td></tr>
+          <tr><td><code>--jtn-width</code></td><td><code>360px</code></td><td>Same</td></tr>
+          <tr><td><code>--jtn-inset</code></td><td><code>16px</code></td><td>Same</td></tr>
+          <tr><td><code>--jtn-z-index</code></td><td><code>1000</code></td><td>Same</td></tr>
+          <tr><td><code>--jtn-shadow</code></td><td><code>0 6px 20px rgb(20 28 38 / .14)</code></td><td><code>0 6px 20px rgb(0 0 0 / .45)</code></td></tr>
+        </tbody>
+      </table>
+      <p class="note">Toasts follow the page’s own <code>color-scheme</code>. If your site switches with a class, add <code>.dark { color-scheme: dark; }</code>.</p>
+
+      <h3 class="sub">Events</h3>
+      <div class="code"><pre><code>document.addEventListener('toastOpened', (e) =&gt; {
+  const { toast } = e.detail;
+});
+document.addEventListener('toastClosed', (e) =&gt; {
+  const { toast } = e.detail;
+});</code></pre></div>
+
+      <h3 class="sub">Accessibility</h3>
+      <ul>
+        <li>Toasts are announced by screen readers and never take keyboard focus.</li>
+        <li>Escape closes every open toast. On touch screens, swipe sideways.</li>
+        <li>The timer stops while the keyboard is on a toast, or the page is in the background.</li>
+        <li>Movement is removed for people who ask their system for less of it. The timer still runs.</li>
+        <li>Built-in colors have at least 4.5:1 text contrast.</li>
+      </ul>
+      </div>
+
+      <div data-for="1">
+      <div class="head"><h2>Reference</h2><p>Pass options to the constructor to set defaults, or to a single call to override them.</p></div>
       <table class="options">
         <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -969,6 +547,7 @@ document.addEventListener('toastClosed', (e) =&gt; {
         <li>Movement is removed for people who ask their system for less of it.</li>
         <li>Built-in colors have at least 4.5:1 text contrast.</li>
       </ul>
+      </div>
     </section>
   </main>
   <footer>MIT licensed. Made by <a href="https://github.com/pandeyAmit4">Amit Pandey</a>. Found a problem? <a href="https://github.com/pandeyAmit4/js-toast-notifier/issues">Open an issue</a>.</footer>
@@ -977,7 +556,7 @@ document.addEventListener('toastClosed', (e) =&gt; {
 <script>
 const $ = (id) => document.getElementById(id);
 // 1.x comes from a CDN. If that is blocked or offline, 2.0 still works
-const toasts = { 1: window.ToastNotifier && new ToastNotifier(), 2: new ToastPreview() };
+const toasts = { 1: window.ToastNotifier1 && new ToastNotifier1(), 2: new ToastNotifier() };
 const form = $('controls'), button = $('show'), drop = $('drop'), liquid = $('liquid');
 const LIQUID = { success: '#12b886', error: '#f4483c', warning: '#ffab00', info: '#3b82f6', light: '#8fb3c7', dark: '#51697a', neutral: '#8593a6', loading: '#8593a6' };
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -1016,8 +595,7 @@ const literal = (value) => value === button ? 'button' : typeof value === 'strin
 function writeCode() {
   const { version, method, message, options } = read();
   const lines = Object.entries(options).map(([key, value]) => `  ${key}: ${literal(value)}`);
-  const note = version === '2' ? '// 2.0 preview, not on npm yet\n' : '';
-  $('code').textContent = `${note}toast.${method}(${quote(message)}${lines.length ? `, {\n${lines.join(',\n')}\n}` : ''});`;
+  $('code').textContent = `toast.${method}(${quote(message)}${lines.length ? `, {\n${lines.join(',\n')}\n}` : ''});`;
   const seconds = Number(form.seconds.value);
   $('seconds-out').textContent = seconds > 10 ? 'never' : seconds === 1 ? '1 second' : `${seconds} seconds`;
 }
@@ -1080,7 +658,7 @@ document.querySelectorAll('.recipe').forEach((recipe) => {
   const old = recipe.closest('[data-for]').dataset.for === '1';
   const start = recipe.querySelector('.run');
   start.disabled = !toasts[old ? 1 : 2];
-  start.addEventListener('click', () => run(toasts[old ? 1 : 2], old ? ToastNotifier : ToastPreview, save));
+  start.addEventListener('click', () => run(toasts[old ? 1 : 2], old ? ToastNotifier1 : ToastNotifier, save));
 });
 
 document.querySelectorAll('.code').forEach((block) => {
