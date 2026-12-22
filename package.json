@@ -1,18 +1,18 @@
 {
 	"name": "js-toast-notifier",
-	"version": "1.0.14",
+	"version": "1.0.15",
 	"description": "ToastfierJS is a lightweight JavaScript library for customizable toast notifications, supporting dynamic positioning, themes, and notification types with icons—ideal for clean, dependency-free alerts in any web app.",
 	"type": "module",
-	"main": "dist/index.js",
+	"main": "dist/index.cjs",
 	"module": "dist/index.esm.js",
 	"types": "./dist/index.d.ts",
 	"browser": "dist/index.umd.js",
 	"unpkg": "dist/index.umd.js",
 	"scripts": {
-		"prebuild": "sass src/styles:dist --no-source-map --style=compressed --load-path=node_modules",
+		"prebuild": "sass src/styles:dist --no-source-map --style=compressed --load-path=node_modules && node copy-scss.js",
 		"build": "microbundle --config --no-sourcemap --globals jsToastNotifier=ToastNotifier --define process.env.NODE_ENV=production",
 		"dev": "microbundle watch --config --no-sourcemap --globals jsToastNotifier=ToastNotifier",
-		"test": "vitest"
+		"test": "playwright test"
 	},
 	"exports": {
 		".": {
@@ -66,12 +66,12 @@
 		"LICENSE"
 	],
 	"devDependencies": {
+		"@playwright/test": "^1.66.1",
 		"core-js": "^3.39.0",
 		"cssnano": "^7.0.6",
 		"microbundle": "^0.15.1",
 		"postcss-import": "^16.1.0",
-		"sass": "^1.68.0",
-		"vitest": "^0.34.6"
+		"sass": "^1.68.0"
 	},
 	"browserslist": [
 		"last 2 versions",

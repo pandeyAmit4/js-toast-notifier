@@ -63,8 +63,7 @@ const toast = new ToastNotifier({
   safeMargin: 20,           // Distance from viewport edges
   role: 'status',           // ARIA role override
   'aria-live': 'polite',    // ARIA live region behavior
-  reducedMotion: true,      // Honor prefers-reduced-motion
-  mobileBreakpoint: 768     // Custom mobile breakpoint
+  maxConcurrentToasts: 5    // Extra toasts wait their turn. 0 for no limit
 });
 ```
 
@@ -119,6 +118,11 @@ toast.show('Will not auto-close', {
 | `progressHeight` | string | '4px' | Progress bar height |
 | `progressColor` | string | - | Progress bar color |
 | `progressBackground` | string | - | Progress bar background color |
+| `maxConcurrentToasts` | number | 5 | Most toasts open at once. Others wait. Anchored toasts don't count. Set to 0 for no limit |
+| `safeMargin` | number | 20 | Smallest distance in pixels between an anchored toast and the sides of the viewport |
+| `anchor` | Element\|function | - | Element to attach the toast to. `position` can then be 'top', 'bottom', 'left' or 'right' |
+| `role` | string | 'status' | ARIA role of the toast |
+| `aria-live` | string | 'polite' | 'assertive' by default for errors |
 
 ### Methods
 
@@ -132,6 +136,16 @@ toast.show('Message', {
   // ... other options
 });
 ```
+
+Returns a promise for the toast element, which you can pass to `hide()`:
+
+```javascript
+const saving = toast.show('Saving...', { timeout: 0 });
+// later
+toast.hide(saving);
+```
+
+> **Messages are rendered as HTML.** Never pass text from users or other untrusted sources without escaping it first, as it could run scripts on your page. The same goes for `icon`.
 
 #### `success(message, options?)`
 Shows a success toast.
@@ -164,6 +178,12 @@ Shows a warning toast.
 ```javascript
 toast.warning('Low disk space');
 ```
+
+#### `hide(toast)`
+Closes a toast. Takes the toast element, or what `show()` returned.
+
+#### `destroy()`
+Removes all of this instance's toasts, including waiting ones, and its event listeners.
 
 ### Custom Themes
 
@@ -265,8 +285,7 @@ const toast = new ToastNotifier({
   role: 'status',           // ARIA role override
   'aria-live': 'polite',    // ARIA live region behavior
   customContainerClass: 'my-container', // Custom container styling
-  reducedMotion: true,      // Honor prefers-reduced-motion
-  mobileBreakpoint: 768     // Custom mobile breakpoint
+  maxConcurrentToasts: 3    // Extra toasts wait their turn
 });
 ```
 
@@ -284,7 +303,7 @@ document.addEventListener('toastClosed', (e) => {
 });
 
 // Per-toast listeners
-const myToast = toast.show('Message');
+const myToast = await toast.show('Message');
 myToast.addEventListener('toastClosed', () => {
   // Handle individual toast close
 });

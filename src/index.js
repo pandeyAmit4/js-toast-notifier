@@ -1,12 +1,15 @@
 import { getOrCreateContainer } from "./toast-container"
 import { createToast } from "./toast";
 import { positions, notificationTypes } from "./constants";
-import { calculatePosition } from "./positioning";
+import { calculatePosition, anchorSides } from "./positioning";
 import "./styles/toast.scss"
 
+const isServer = () => typeof window === 'undefined';
+
 class ToastNotifier {
+  /** @param {any} [options] */
   constructor(options) {
-    if (typeof window === 'undefined') {
+    if (isServer()) {
       return;
     }
 
@@ -17,178 +20,183 @@ class ToastNotifier {
       showCloseButton: true,
       pauseOnHover: true,
       preferredAnchorPosition: 'top',
-      maxConcurrentToasts: 5, // Add max concurrent toasts limit
+      maxConcurrentToasts: 5,
+      safeMargin: 20,
       icon: null,
       animationClass: null
     }, options || {});
 
-    this.container = getOrCreateContainer(this.options.position, this.options.customContainerClass);
-    this.handleKeyDown = this.handleKeyDown.bind(this);
-    this.toastQueue = []; // Add queue for managing multiple toasts
-    this.processingQueue = false;
+    this.toasts = new Set(); // Every open toast, whatever its position
+    this.containers = new Set();
+    this.toastQueue = [];
     this.anchoredToasts = new Map();
+    this.container = this._useContainer(this.options);
+    this.handleKeyDown = this.handleKeyDown.bind(this);
 
     document.addEventListener("keydown", this.handleKeyDown);
-    this.setupProgressActivation();
   }
 
-  setupProgressActivation() {
-    // Simplified activation logic
-    const activateToasts = () => {
-      document.querySelectorAll('.toast').forEach(toast => {
-        if (toast._updateProgress) {
-          requestAnimationFrame(() => toast._updateProgress(false));
-        }
-      });
-    };
-
-    // One-time event listeners for activation
-    ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart'].forEach(event => {
-      document.addEventListener(event, activateToasts, { once: true });
-    });
-
-    // Initial activation
-    requestAnimationFrame(activateToasts);
+  _useContainer(options) {
+    const container = getOrCreateContainer(options.position, options.customContainerClass);
+    this.containers.add(container);
+    return container;
   }
 
-  async processQueue() {
-    if (this.processingQueue) return;
-    this.processingQueue = true;
+  // Anchored toasts sit next to their element, so they don't take a place in the stack
+  _isFull() {
+    const { maxConcurrentToasts } = this.options;
+    return maxConcurrentToasts > 0 && this.toasts.size - this.anchoredToasts.size >= maxConcurrentToasts;
+  }
 
-    while (this.toastQueue.length > 0) {
-      const { message, options } = this.toastQueue.shift();
-      await this._showToast(message, options);
-      await new Promise(resolve => setTimeout(resolve, 100));
+  processQueue() {
+    while (this.toastQueue.length > 0 && !this._isFull()) {
+      const { message, options, resolve } = this.toastQueue.shift();
+      resolve(this._showToast(message, options));
     }
-
-    this.processingQueue = false;
   }
 
   async _showToast(message, options) {
-    // ... existing show logic ...
     const toastOptions = Object.assign({}, this.options, options || {});
     const toast = createToast(message, toastOptions);
 
     if (toastOptions.icon) {
-      // Move custom icon to beginning of content
       toast.querySelector('.toast-content').insertAdjacentHTML(
-        'afterbegin',  // Changed from 'afterbegin' to ensure it's first
+        'afterbegin',
         `<span class="toast-custom-icon">${toastOptions.icon}</span>`
       );
     }
 
+    toast._notifier = this;
+    // Runs if something else takes the toast off the page
+    toast._cleanup = () => {
+      if (!toast.isConnected) this._dispose(toast);
+    };
+
     if (toastOptions.anchor) {
-      this.handleAnchoredToast(toast, toastOptions);
+      const own = options || {};
+      const side = [own.position, own.preferredAnchorPosition, this.options.position, this.options.preferredAnchorPosition]
+        .find((value) => anchorSides.includes(value));
+      this.handleAnchoredToast(toast, toastOptions, side);
     } else {
-      this.container = getOrCreateContainer(toastOptions.position);
+      this.container = this._useContainer(toastOptions);
       this.container.appendChild(toast);
     }
+    this.toasts.add(toast);
 
     // Force reflow to ensure animation plays
     void toast.offsetHeight;
-
-    // Changed: use a single requestAnimationFrame to add "toast-show" and trigger progress update
-    requestAnimationFrame(() => {
-      toast.classList.add("toast-show");
-      if (toast._updateProgress && toastOptions.timeout) {
-        toast._updateProgress(false);
-      }
-    });
 
     if (toastOptions.animationClass) {
       toast.classList.add(toastOptions.animationClass);
     }
 
-    // Add close button event listener immediately after toast creation
-    const closeButton = toast.querySelector('.toast-close');
-    if (closeButton) {
-      closeButton.addEventListener('click', () => this.hide(toast));
-    }
-
-    // Add keyboard event listener
-    toast.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        this.hide(toast);
-      }
-    });
-
     this.setupToastEvents(toast, toastOptions);
+    this._dispatch('toastOpened', toast, { toast, message, options: toastOptions });
     return toast;
   }
 
+  /**
+   * Resolves with the toast element once it is on the page. That is straight away,
+   * unless maxConcurrentToasts is reached and the toast has to wait its turn.
+   * @param {any} message
+   * @param {any} [options]
+   * @returns {Promise<HTMLElement | null> | null}
+   */
   show(message, options) {
-    try {
-      if (typeof window === 'undefined') return null;
+    if (isServer()) return null;
 
-      // Queue management
-      if (this.container?.children.length >= this.options.maxConcurrentToasts) {
-        this.toastQueue.push({ message, options });
-        this.processQueue();
-        return;
-      }
-
-      return this._showToast(message, options);
-    } catch (error) {
-      console.error('Failed to show toast:', error);
-      return null;
+    if (!options?.anchor && this._isFull()) {
+      return new Promise((resolve) => {
+        this.toastQueue.push({ message, options, resolve });
+      });
     }
+
+    return this._showToast(message, options);
   }
 
-  handleAnchoredToast(toast, options) {
-    // ... existing anchored toast logic ...
+  handleAnchoredToast(toast, options, side) {
     document.body.appendChild(toast);
-    
-    const updatePosition = () => {
-      const viewport = {
-        width: window.innerWidth || document.documentElement.clientWidth,
-        height: window.innerHeight || document.documentElement.clientHeight
-      };
-      const coords = calculatePosition(toast, options.anchor, options.position, viewport, options.preferredAnchorPosition);
-        Object.assign(toast.style, {
-          position: "fixed",
-          top: `${coords.top}px`,
-          left: `${coords.left}px`,
-          margin: '0',
-          overflow: 'visible' // Set overflow to auto for anchored toasts
-        });
 
-        const droplet = toast.querySelector('.toast-droplet');
-        if (droplet) {
-          droplet.setAttribute('data-point', coords.dropletPoint);
-          toast.style.setProperty('--droplet-left', `${coords.dropletOffset}px`);
-          toast.style.setProperty('--connector-height', `${coords.connectorHeight}px`);
-        }
-      };
+    const updatePosition = () => {
+      const coords = calculatePosition(toast, options.anchor, side, options.safeMargin);
+      Object.assign(toast.style, {
+        position: "fixed",
+        top: `${coords.top}px`,
+        left: `${coords.left}px`,
+        margin: '0',
+        overflow: 'visible'
+      });
+
+      const droplet = toast.querySelector('.toast-droplet');
+      if (droplet) {
+        droplet.setAttribute('data-point', coords.dropletPoint);
+        toast.style.setProperty('--droplet-left', `${coords.dropletOffset}px`);
+        toast.style.setProperty('--droplet-top', `${coords.dropletOffset}px`);
+      }
+    };
 
     updatePosition();
     this.anchoredToasts.set(toast, { updatePosition });
     this.setupScrollAndResizeListeners();
+    this.setupSwipe(toast);
   }
 
   setupScrollAndResizeListeners() {
-    // ... existing listener setup logic ...
-      if (!this._scrollListener) {
-        this._scrollListener = () => {
-          this.anchoredToasts.forEach(({updatePosition}) => updatePosition());
-        };
-        window.addEventListener('scroll', this._scrollListener, { passive: true });
-      }
+    if (!this._scrollListener) {
+      this._scrollListener = () => {
+        this.anchoredToasts.forEach(({ updatePosition }) => updatePosition());
+      };
+      window.addEventListener('scroll', this._scrollListener, { passive: true });
+    }
 
-      if (!this._resizeListener) {
-        this._resizeListener = () => {
-          this.anchoredToasts.forEach(({updatePosition}) => updatePosition());
-        };
-        window.addEventListener('resize', this._resizeListener, { passive: true });
+    if (!this._resizeListener) {
+      this._resizeListener = () => {
+        this.anchoredToasts.forEach(({ updatePosition }) => updatePosition());
+      };
+      window.addEventListener('resize', this._resizeListener, { passive: true });
+    }
+  }
+
+  setupSwipe(toast) {
+    if (!('ontouchstart' in window)) return;
+    let startX = 0;
+
+    toast.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+    }, { passive: true });
+
+    toast.addEventListener('touchmove', (e) => {
+      const deltaX = e.touches[0].clientX - startX;
+      if (Math.abs(deltaX) > 50) {
+        e.preventDefault();
+        toast.style.transform = `translateX(${deltaX}px)`;
       }
+    }, { passive: false });
+
+    toast.addEventListener('touchend', (e) => {
+      const deltaX = e.changedTouches[0].clientX - startX;
+      if (Math.abs(deltaX) > 100) {
+        toast.style.transform = `translateX(${deltaX > 0 ? '100%' : '-100%'})`;
+        this.hide(toast);
+      } else {
+        toast.style.transform = '';
+      }
+    });
   }
 
   setupToastEvents(toast, options) {
-    // ... existing event setup logic ...
-    requestAnimationFrame(() => {
-      toast.classList.add("toast-show");
-      if (toast._updateProgress && options.timeout) {
-        requestAnimationFrame(() => toast._updateProgress(false));
+    toast.querySelector('.toast-close')?.addEventListener('click', () => this.hide(toast));
+
+    toast.addEventListener('keydown', (e) => {
+      // Only when the toast itself has focus, so links and buttons inside it still work
+      if (e.target === toast && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        this.hide(toast);
       }
+    });
+
+    requestAnimationFrame(() => {
+      if (!toast._closing) toast.classList.add("toast-show");
     });
 
     if (options.timeout) {
@@ -197,69 +205,111 @@ class ToastNotifier {
   }
 
   setupToastTimer(toast, options) {
-    // ... existing timer logic ...
     let timeLeft = options.timeout;
-        let startTime;
-        let timeoutId;
+    let startTime;
+    let timeoutId = null;
 
-        const startTimer = () => {
-          startTime = Date.now();
-          timeoutId = setTimeout(() => this.hide(toast), timeLeft);
-          if (toast._updateProgress) toast._updateProgress(false);
-        };
+    const startTimer = () => {
+      if (timeoutId !== null || toast._closing) return;
+      startTime = Date.now();
+      timeoutId = setTimeout(() => this.hide(toast), timeLeft);
+      toast._updateProgress?.(false);
+    };
 
-        const pauseTimer = () => {
-          clearTimeout(timeoutId);
-          timeLeft -= Date.now() - startTime;
-          if (toast._updateProgress) toast._updateProgress(true);
-        };
+    const pauseTimer = () => {
+      if (timeoutId === null) return;
+      clearTimeout(timeoutId);
+      timeoutId = null;
+      timeLeft = Math.max(0, timeLeft - (Date.now() - startTime));
+      toast._updateProgress?.(true);
+    };
 
-        if (options.pauseOnHover) {
-          toast.addEventListener("mouseenter", pauseTimer);
-          toast.addEventListener("mouseleave", startTimer);
-        }
+    if (options.pauseOnHover) {
+      toast.addEventListener("mouseenter", pauseTimer);
+      toast.addEventListener("mouseleave", startTimer);
+    }
 
-        startTimer();
+    toast._stopTimer = pauseTimer;
+    startTimer();
   }
 
+  /**
+   * @param {any} message
+   * @param {any} [options]
+   */
   success(message, options) {
     return this.show(message, Object.assign({}, options, { type: notificationTypes.SUCCESS }));
   }
 
+  /**
+   * @param {any} message
+   * @param {any} [options]
+   */
   error(message, options) {
     return this.show(message, Object.assign({}, options, { type: notificationTypes.ERROR }));
   }
 
+  /**
+   * @param {any} message
+   * @param {any} [options]
+   */
   info(message, options) {
     return this.show(message, Object.assign({}, options, { type: notificationTypes.INFO }));
   }
 
+  /**
+   * @param {any} message
+   * @param {any} [options]
+   */
   warning(message, options) {
     return this.show(message, Object.assign({}, options, { type: notificationTypes.WARNING }));
   }
 
+  /**
+   * Closes a toast. Takes the toast element, or the promise show() returned.
+   * @param {any} toast
+   */
   hide(toast) {
-    // ... existing hide logic ...
-    toast.classList.remove("toast-show");
-    
-    const closedEvent = new CustomEvent('toastClosed', { detail: { toast } });
-    toast.dispatchEvent(closedEvent);
-    document.dispatchEvent(closedEvent);
+    if (!toast || isServer()) return;
+    if (typeof toast.then === 'function') {
+      toast.then((element) => this.hide(element));
+      return;
+    }
+    if (toast._notifier && toast._notifier !== this) {
+      toast._notifier.hide(toast);
+      return;
+    }
+    if (toast._closing || !this.toasts.has(toast)) return;
 
-    toast.addEventListener("transitionend", () => {
-      toast.remove();
-      this.anchoredToasts.delete(toast);
-      this.cleanupListenersIfNeeded();
-      this.processQueue(); // Process next toast in queue
-    });
+    toast._closing = true;
+    toast._stopTimer?.();
+    toast.classList.remove("toast-show");
+    this._dispatch('toastClosed', toast, { toast });
+
+    // A timer rather than transitionend, which never fires if nothing was animating
+    toast._removeTimer = setTimeout(() => this._dispose(toast), transitionTime(toast));
+  }
+
+  _dispatch(name, toast, detail) {
+    const event = new CustomEvent(name, { detail });
+    toast.dispatchEvent(event);
+    document.dispatchEvent(event);
+  }
+
+  _dispose(toast) {
+    if (!this.toasts.delete(toast)) return;
+    toast._closing = true;
+    toast._stopTimer?.();
+    clearTimeout(toast._removeTimer);
+    toast.remove();
+    this.anchoredToasts.delete(toast);
+    this.cleanupListenersIfNeeded();
+    this.processQueue();
   }
 
   handleKeyDown(e) {
     if (e.key === "Escape") {
-      var toasts = this.container.querySelectorAll(".toast");
-      for (var i = 0; i < toasts.length; i++) {
-        this.hide(toasts[i]);
-      }
+      Array.from(this.toasts).forEach((toast) => this.hide(toast));
     }
   }
 
@@ -277,14 +327,22 @@ class ToastNotifier {
   }
 
   destroy() {
+    if (isServer()) return;
     document.removeEventListener("keydown", this.handleKeyDown);
-    if (this.container?.parentNode) {
-      this.container.parentNode.removeChild(this.container);
-    }
-    this.cleanupListenersIfNeeded();
-    this.toastQueue = [];
-    this.processingQueue = false;
+    this.toastQueue.splice(0).forEach(({ resolve }) => resolve(null));
+    Array.from(this.toasts).forEach((toast) => this._dispose(toast));
+    // Containers are shared, so keep any that still hold another instance's toasts
+    this.containers.forEach((container) => {
+      if (!container.querySelector('.toast')) container.remove();
+    });
+    this.containers.clear();
   }
+}
+
+function transitionTime(element) {
+  const { transitionDuration, transitionDelay } = getComputedStyle(element);
+  const longest = (value) => Math.max(...value.split(',').map((part) => parseFloat(part) || 0));
+  return (longest(transitionDuration) + longest(transitionDelay)) * 1000;
 }
 
 // Export both as default and named export

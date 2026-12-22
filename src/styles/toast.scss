@@ -230,15 +230,13 @@
 
     &[data-point="left"] {
       left: -6px;
-      top: 50%;
-      transform: translateY(-50%) rotate(45deg);
+      top: var(--droplet-top, calc(50% - 6px));
       box-shadow: -3px 0 5px rgba(0, 0, 0, 0.05);
     }
 
     &[data-point="right"] {
       right: -6px;
-      top: 50%;
-      transform: translateY(-50%) rotate(45deg);
+      top: var(--droplet-top, calc(50% - 6px));
       box-shadow: 3px 0 5px rgba(0, 0, 0, 0.05);
     }
   }
