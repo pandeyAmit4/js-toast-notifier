@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>js-toast-notifier 2.0: droplet prototype</title>
+
+<!-- Toast styles. This block is the candidate for src/styles in 2.0. -->
+<style id="jtn">
+.jtn-toast {
+  /* Public variables are --jtn-*; the --_* ones are private. light-dark() follows
+     the page's own color-scheme, so a light-only site never gets dark toasts. */
+  --_surface: var(--jtn-surface, light-dark(#ffffff, #23272e));
+  --_text: var(--jtn-text, light-dark(#1b1f24, #f1f3f5));
+  --_radius: var(--jtn-radius, 14px);
+  --_width: var(--jtn-width, 360px);
+  --_shadow: var(--jtn-shadow, 0 6px 20px light-dark(rgb(20 28 38 / .14), rgb(0 0 0 / .45)));
+  --_c: var(--jtn-neutral, #8593a6);
+  --_rot: 0deg;
+
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: var(--_width);
+  min-height: 54px;
+  padding: 11px 12px;
+  color: var(--_text);
+  background: var(--_surface);
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  box-shadow: var(--_shadow);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  pointer-events: auto;
+}
+.jtn-toast[data-type="success"] { --_c: var(--jtn-success, #12b886); }
+.jtn-toast[data-type="error"]   { --_c: var(--jtn-error, #f4483c); }
+.jtn-toast[data-type="warning"] { --_c: var(--jtn-warning, #ffab00); }
+.jtn-toast[data-type="info"]    { --_c: var(--jtn-info, #3b82f6); }
+
+/* Derived: a theme sets one vivid colour per type. Mixing with the surface and
+   text colours gives every other shade, in light and dark alike. */
+.jtn-toast {
+  --_muted: color-mix(in oklab, var(--_text) 72%, var(--_surface));
+  --_border: color-mix(in oklab, var(--_text) 18%, var(--_surface));
+  --_tint: color-mix(in oklab, var(--_c) 18%, var(--_surface));
+  --_level: color-mix(in oklab, var(--_c) 46%, var(--_surface));
+  --_ink: color-mix(in oklab, var(--_c) 32%, var(--_text));
+}
+
+.jtn-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.jtn-title { font-weight: 500; }
+.jtn-desc { color: var(--_muted); font-size: 13px; }
+/* With a description, the action sits under the text so neither gets squeezed */
+.jtn-body .jtn-action { margin-top: 8px; }
+
+.jtn-action, .jtn-close {
+  flex: none; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; min-height: 30px;
+}
+.jtn-action { background: none; border: 1px solid var(--_border); padding: 3px 10px; font-weight: 500; }
+.jtn-close { background: none; border: 0; width: 30px; padding: 0; display: grid; place-items: center; color: var(--_muted); }
+.jtn-action:hover, .jtn-close:hover { background: var(--_tint); }
+.jtn-action:focus-visible, .jtn-close:focus-visible { outline: 2px solid var(--_text); outline-offset: 2px; }
+@media (pointer: coarse) { .jtn-action { min-height: 44px; } .jtn-close { width: 44px; min-height: 44px; margin: -7px -7px -7px 0; } }
+
+/* The droplet: icon, pointer and timer in one */
+.jtn-drop { position: relative; flex: none; width: 30px; height: 30px; }
+.jtn-drop-shape { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; background: var(--_tint); transform: rotate(var(--_rot)); }
+.jtn-drop-level { position: absolute; inset: -8px; background: var(--_level); transform: rotate(calc(-1 * var(--_rot))) translateY(18%); }
+.jtn-drop svg { position: absolute; inset: 6px; width: 18px; height: 18px; fill: none; stroke: var(--_ink); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+
+.jtn-toast[data-timed] .jtn-drop-level { animation: jtn-drain var(--_timeout, 5s) linear forwards; }
+.jtn-toast[data-timed]:is(:hover, :focus-within) .jtn-drop-level { animation-play-state: paused; }
+.jtn-toast[data-type="loading"] .jtn-drop-level { animation: jtn-slosh 1.5s ease-in-out infinite alternate; }
+@keyframes jtn-drain { from { transform: rotate(calc(-1 * var(--_rot))) translateY(18%); } to { transform: rotate(calc(-1 * var(--_rot))) translateY(84%); } }
+@keyframes jtn-slosh { from { transform: rotate(calc(-1 * var(--_rot))) translateY(66%); } to { transform: rotate(calc(-1 * var(--_rot))) translateY(34%); } }
+
+/* Anchored: the droplet moves to the edge and grows a tip */
+.jtn-toast[data-side] { position: fixed; z-index: 1; width: max-content; max-width: min(300px, calc(100vw - 16px)); min-height: 0; transform-origin: var(--_ox) var(--_oy); }
+.jtn-toast[data-side] .jtn-drop { position: absolute; }
+.jtn-toast[data-side] .jtn-drop-shape { border-radius: 50% 50% 50% 0; }
+.jtn-toast[data-side="top"]    { --_rot: -45deg; padding-bottom: 22px; }
+.jtn-toast[data-side="bottom"] { --_rot: 135deg; padding-top: 22px; }
+.jtn-toast[data-side="right"]  { --_rot: 45deg; padding-left: 26px; }
+.jtn-toast[data-side="left"]   { --_rot: -135deg; padding-right: 26px; }
+.jtn-toast[data-side="top"] .jtn-drop    { left: calc(var(--_tip) - 16px); bottom: -16px; }
+.jtn-toast[data-side="bottom"] .jtn-drop { left: calc(var(--_tip) - 16px); top: -16px; }
+.jtn-toast[data-side="right"] .jtn-drop  { top: calc(var(--_tip) - 16px); left: -16px; }
+.jtn-toast[data-side="left"] .jtn-drop   { top: calc(var(--_tip) - 16px); right: -16px; }
+
+/* Edge stack */
+.jtn-stack { position: fixed; inset: auto 16px 16px auto; width: min(var(--jtn-width, 360px), calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+
+/* Motion */
+.jtn-toast[data-state="open"] { animation: jtn-rise .24s cubic-bezier(.2, .8, .3, 1); }
+.jtn-toast[data-side][data-state="open"] { animation: jtn-grow .3s cubic-bezier(.2, .9, .3, 1.12); }
+.jtn-toast[data-state="closing"] { opacity: 0; transform: translateY(6px); transition: opacity .16s, transform .16s ease-in; }
+.jtn-toast[data-side][data-state="closing"] { transform: scale(.3); }
+@keyframes jtn-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes jtn-grow { from { opacity: 0; transform: scale(.12); } }
+
+/* Reduced motion: nothing moves, but the timer still runs */
+@media (prefers-reduced-motion: reduce) {
+  .jtn-toast[data-state], .jtn-toast[data-side][data-state] { animation: none; transform: none; transition: opacity .1s; }
+  .jtn-toast[data-timed] .jtn-drop-level { animation-timing-function: steps(1, end); }
+  .jtn-toast[data-type="loading"] .jtn-drop-level { animation: none; }
+}
+/* Windows high contrast */
+@media (forced-colors: active) {
+  .jtn-drop-shape { border: 1px solid CanvasText; background: Canvas; }
+  .jtn-drop-level { display: none; }
+  .jtn-toast[data-timed] .jtn-drop-level { display: block; opacity: 0; }
+  .jtn-drop svg { stroke: CanvasText; }
+}
+.jtn-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+
+<!-- Prototype page only -->
+<style>
+:root { color-scheme: light dark; --page: light-dark(#eceff2, #15181c); --ink: light-dark(#1b1f24, #f1f3f5); --line: light-dark(#c5cbd2, #444c57); --panel: light-dark(#fff, #23272e); }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 16px; align-items: end; }
+fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+legend { font-size: 13px; padding: 0 0 4px; }
+header button, #anchor { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+header button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+#anchor { position: fixed; left: calc(50% - 64px); top: 62%; width: 128px; height: 40px; padding: 0; touch-action: none; }
+header button:focus-visible, #anchor:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.hint { padding: 0 16px; margin: 0; max-width: 62ch; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <fieldset id="side"><legend>Side</legend></fieldset>
+  <fieldset id="type"><legend>Type</legend></fieldset>
+  <fieldset id="theme"><legend>Theme</legend></fieldset>
+  <fieldset><legend>Corner stack</legend><button id="edge">Add a toast</button></fieldset>
+</header>
+<p class="hint">Press Save changes to run it. Drag the button towards an edge, or move it with the arrow keys, to see the toast flip and the droplet follow.</p>
+<button id="anchor">Save changes</button>
+<div class="jtn-stack" id="stack"></div>
+<div class="jtn-live" id="live" role="status"></div>
+
+<script>
+const ICONS = {
+  success: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  error: '<path d="M7 7l10 10M17 7L7 17"/>',
+  warning: '<path d="M12 5v9M12 18.5v.01"/>',
+  info: '<path d="M12 11v8M12 5.5v.01"/>',
+  neutral: '<path d="M6 12h12"/>',
+  loading: '',
+};
+const COPY = {
+  success: { title: 'Changes saved' },
+  error: { title: 'Couldn’t save', desc: 'Check your connection and try again.' },
+  warning: { title: 'Saved with two empty fields' },
+  info: { title: 'The shared copy was updated too' },
+  neutral: { title: 'Conversation archived' },
+  loading: { title: 'Saving changes' },
+};
+const GAP = 26, MARGIN = 8, TIP_INSET = 28;
+const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
+const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; if (text) n.textContent = text; return n; };
+
+function build({ type, title, desc, action, color, timeout = 5000 }) {
+  const t = el('div', 'jtn-toast');
+  if (color) t.style.setProperty('--_c', color);
+  const drop = el('div', 'jtn-drop'); drop.setAttribute('aria-hidden', 'true');
+  const shape = el('div', 'jtn-drop-shape'); shape.append(el('div', 'jtn-drop-level'));
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
+  drop.append(shape, svg);
+  const body = el('div', 'jtn-body');
+  t.append(drop, body);
+  if (action) { const b = el('button', 'jtn-action', action); b.onclick = () => close(t); t.action = b; t.append(b); }
+  const x = el('button', 'jtn-close'); x.setAttribute('aria-label', 'Dismiss');
+  x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  x.onclick = () => close(t); t.append(x);
+  t.addEventListener('animationend', e => { if (e.animationName === 'jtn-drain') close(t); });
+  fill(t, { type, title, desc, timeout });
+  t.dataset.state = 'open';
+  return t;
+}
+function fill(t, { type, title, desc, timeout = 5000 }) {
+  t.dataset.type = type;
+  t.querySelector('.jtn-drop svg').innerHTML = ICONS[type];
+  t.querySelector('.jtn-body').replaceChildren(el('div', 'jtn-title', title), ...(desc ? [el('div', 'jtn-desc', desc)] : []), ...(desc && t.action ? [t.action] : []));
+  if (type === 'loading' || !timeout) delete t.dataset.timed;
+  else { t.dataset.timed = ''; t.style.setProperty('--_timeout', timeout + 'ms'); }
+  document.getElementById('live').textContent = [title, desc].filter(Boolean).join('. ');
+}
+function close(t) {
+  if (t.dataset.state === 'closing') return;
+  t.dataset.state = 'closing';
+  setTimeout(() => t.remove(), 180);
+}
+
+function place(t, anchor, preferred) {
+  const a = anchor.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = innerHeight;
+  const room = { top: a.top, bottom: vh - a.bottom, left: a.left, right: vw - a.right };
+  const need = s => { t.dataset.side = s; return (s === 'top' || s === 'bottom' ? t.offsetHeight : t.offsetWidth) + GAP + MARGIN; };
+  // Preferred side, then its opposite, then whichever other side fits, then the roomiest
+  const order = [preferred, OPPOSITE[preferred], 'top', 'bottom', 'right', 'left'];
+  const side = order.find(s => room[s] >= need(s)) || (room.top > room.bottom ? 'top' : 'bottom');
+  t.dataset.side = side;
+  const w = t.offsetWidth, h = t.offsetHeight, cx = a.left + a.width / 2, cy = a.top + a.height / 2;
+  let x, y, tip;
+  if (side === 'top' || side === 'bottom') {
+    x = clamp(cx - w / 2, MARGIN, vw - w - MARGIN);
+    y = side === 'top' ? a.top - GAP - h : a.bottom + GAP;
+    tip = clamp(cx - x, TIP_INSET, w - TIP_INSET);
+    t.style.setProperty('--_ox', tip + 'px'); t.style.setProperty('--_oy', side === 'top' ? h + GAP + 'px' : -GAP + 'px');
+  } else {
+    y = clamp(cy - h / 2, MARGIN, vh - h - MARGIN);
+    x = side === 'left' ? a.left - GAP - w : a.right + GAP;
+    tip = h < TIP_INSET * 2 ? h / 2 : clamp(cy - y, TIP_INSET, h - TIP_INSET);
+    t.style.setProperty('--_oy', tip + 'px'); t.style.setProperty('--_ox', side === 'left' ? w + GAP + 'px' : -GAP + 'px');
+  }
+  t.style.setProperty('--_tip', tip + 'px');
+  t.style.left = x + 'px'; t.style.top = y + 'px';
+  return side;
+}
+
+// Prototype controls
+const state = { side: 'top', type: 'success', theme: 'auto' };
+const anchor = document.getElementById('anchor');
+let current;
+function choices(id, values, after) {
+  const box = document.getElementById(id);
+  for (const v of values) {
+    const b = el('button', '', v[0].toUpperCase() + v.slice(1));
+    b.setAttribute('aria-pressed', state[id] === v);
+    b.onclick = () => { state[id] = v; box.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); after(); };
+    box.append(b);
+  }
+}
+function open(timeout = 5000) {
+  current?.remove();
+  const { type, side } = state;
+  current = build({ type, ...COPY[type], timeout });
+  document.body.append(current);
+  place(current, anchor, side);
+  return current;
+}
+function save() {
+  if (state.type === 'loading') return open();
+  current?.remove();
+  const t = current = build({ type: 'loading', ...COPY.loading });
+  document.body.append(t); place(t, anchor, state.side);
+  setTimeout(() => { if (t.isConnected) { fill(t, { type: state.type, ...COPY[state.type] }); place(t, anchor, state.side); } }, 1400);
+}
+const follow = () => { if (current?.isConnected) place(current, anchor, state.side); };
+choices('side', ['top', 'right', 'bottom', 'left'], () => open());
+choices('type', ['success', 'error', 'warning', 'info', 'neutral', 'loading'], () => open());
+choices('theme', ['auto', 'light', 'dark'], () => { document.documentElement.style.colorScheme = state.theme === 'auto' ? '' : state.theme; });
+addEventListener('resize', follow); addEventListener('scroll', follow, true);
+
+function moveAnchor(x, y) {
+  anchor.style.left = clamp(x, 0, document.documentElement.clientWidth - anchor.offsetWidth) + 'px';
+  anchor.style.top = clamp(y, 0, innerHeight - anchor.offsetHeight) + 'px';
+  follow();
+}
+let drag = null, moved = false;
+anchor.onpointerdown = e => { const r = anchor.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY }; moved = false; anchor.setPointerCapture(e.pointerId); };
+anchor.onpointermove = e => { if (!drag) return; if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return; moved = true; moveAnchor(e.clientX - drag.dx, e.clientY - drag.dy); };
+anchor.onpointerup = anchor.onpointercancel = () => { drag = null; };
+anchor.onclick = () => { if (moved) { moved = false; return; } save(); };
+anchor.onkeydown = e => {
+  const d = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key];
+  if (!d) return; e.preventDefault(); const r = anchor.getBoundingClientRect(); moveAnchor(r.left + d[0], r.top + d[1]);
+};
+
+const EDGE = [
+  { type: 'neutral', title: 'Conversation archived', action: 'Undo' },
+  { type: 'error', title: 'Upload failed', desc: 'The file is over the 25 MB limit.', action: 'Choose another', timeout: 0 },
+  { type: 'success', title: 'Invite sent' },
+];
+let n = 0;
+function addEdge(timeout) {
+  const stack = document.getElementById('stack'), live = [...stack.children].filter(c => c.dataset.state === 'open');
+  if (live.length >= 3) close(live[0]);
+  stack.append(build({ ...EDGE[n++ % EDGE.length], ...(timeout === undefined ? {} : { timeout }) }));
+}
+document.getElementById('edge').onclick = () => addEdge();
+</script>
+</body>
+</html>
