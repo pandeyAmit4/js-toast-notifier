@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 const file = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url))
 let errors
 
-// The page loads the published package from a CDN. Serve this build instead
+// 2.0 is inside the page. 1.x comes from a CDN, so serve an installed copy of it instead
 async function open(page, version) {
 	errors = []
 	page.on("pageerror", (error) => errors.push(error.message))
@@ -13,7 +13,7 @@ async function open(page, version) {
 		const url = new URL(route.request().url())
 		if (url.host === "demo.test") return route.fulfill({ path: file(`docs${url.pathname === "/" ? "/index.html" : url.pathname}`) })
 		const match = url.pathname.match(/js-toast-notifier@1\/dist\/(.+)$/)
-		return match ? route.fulfill({ path: file(`dist/${match[1]}`) }) : route.fulfill({ contentType: "text/css", body: "" })
+		return match ? route.fulfill({ path: file(`node_modules/js-toast-notifier-1/dist/${match[1]}`) }) : route.fulfill({ contentType: "text/css", body: "" })
 	})
 	await page.goto(`https://demo.test/?version=${version}`)
 	await expect(page.locator(version === 1 ? ".toast.toast-show" : ".jtn-toast")).toHaveCount(1)
@@ -52,13 +52,13 @@ test.describe("demo page on 1.x", () => {
 	test("every example runs", ({ page }) => runExamples(page, ".toast.toast-show"))
 })
 
-test.describe("demo page on the 2.0 preview", () => {
+test.describe("demo page on the 2.0 beta", () => {
 	test.beforeEach(({ page }) => open(page, 2))
 
 	test("switching version swaps the design, code, controls and link", async ({ page }) => {
-		await expect(page.locator("#code")).toContainText("2.0 preview")
+		await expect(page.locator("#code")).toContainText("toast.success(")
 		await page.getByLabel("Neutral", { exact: true }).check()
-		await page.getByLabel("1.x, on npm now").check()
+		await page.getByLabel("1.x, stable").check()
 		await expect(page.locator(".toast.toast-show")).toHaveCount(1)
 		await expect(page.locator(".jtn-toast")).toHaveCount(0)
 		await expect(page.locator("#code")).toContainText("toast.success(")
@@ -108,12 +108,13 @@ test.describe("demo page on the 2.0 preview", () => {
 	}
 
 	test("the glossy look can be turned off in every style", async ({ page }) => {
+		// Flat liquid covers the whole toast, so nothing is cut off, and it has a soft edge, not waves
 		const look = () => page.locator('.jtn-toast[data-state="open"]').evaluate((el) => ({
-			waves: getComputedStyle(el.querySelector(".jtn-level"), "::before").display !== "none",
-			fades: /rgba\(0, 0, 0, 0\.\d+\)/.test(getComputedStyle(el.querySelector(".jtn-liquid")).maskImage),
+			waves: getComputedStyle(el.querySelector(".jtn-level"), "::before").animationName === "jtn-wave",
+			partial: getComputedStyle(el.querySelector(".jtn-liquid")).maskImage !== "none",
 		}))
 		await expect(page.locator(".jtn-toast")).not.toHaveAttribute("data-flat")
-		expect(await look()).toEqual({ waves: true, fades: true })
+		expect(await look()).toEqual({ waves: true, partial: true })
 		await page.getByLabel("Glossy liquid").uncheck()
 		await expect(page.locator("#code")).toContainText("glossy: false")
 		for (const droplet of ["Teardrop", "Solid", "Bubbles", "Ring", "Drop"]) {
@@ -124,7 +125,7 @@ test.describe("demo page on the 2.0 preview", () => {
 				await expect(toast).toHaveAttribute("data-flat", "")
 				await expect(toast).toHaveAttribute("data-drop", droplet.toLowerCase())
 				await page.waitForTimeout(50)
-				expect(await look()).toEqual({ waves: false, fades: false })
+				expect(await look()).toEqual({ waves: false, partial: false })
 			}
 		}
 		await page.getByLabel("Closes after").fill("1")
@@ -147,7 +148,7 @@ test.describe("demo page on the 2.0 preview", () => {
 			await page.setViewportSize({ width, height: 1400 })
 			await page.evaluate(() => {
 				for (const position of ["bottom-right", "bottom-center", "bottom-left", "top-left", "top-center", "top-right"]) {
-					const notifier = new ToastPreview({ position, timeout: 0 })
+					const notifier = new ToastNotifier({ position, timeout: 0 })
 					notifier.info("Changes saved")
 					notifier.error("Upload failed", { description: "The file is over the 25 MB limit." })
 				}
@@ -167,7 +168,7 @@ test.describe("demo page on the 2.0 preview", () => {
 		await page.setViewportSize({ width: 410, height: 900 })
 		const overlap = await page.evaluate(() => {
 			// The stacks themselves, since each toast also rises 12px as it opens
-			const [first, second] = ["bottom-center", "bottom-right"].map((position) => new ToastPreview({ position, timeout: 0 }).info("Changes saved").element.parentElement)
+			const [first, second] = ["bottom-center", "bottom-right"].map((position) => new ToastNotifier({ position, timeout: 0 }).info("Changes saved").element.parentElement)
 			return second.getBoundingClientRect().bottom > first.getBoundingClientRect().top && first.getBoundingClientRect().bottom > second.getBoundingClientRect().top
 		})
 		expect(overlap).toBe(false)
@@ -202,10 +203,10 @@ test("2.0 works when the page is all that loads, and 1.x says why it can't", asy
 	await expect(toast).toHaveCount(1)
 	await page.getByLabel("Ring", { exact: true }).check()
 	await expect(toast).toHaveAttribute("data-drop", "ring")
-	await page.getByLabel("1.x, on npm now").check()
+	await page.getByLabel("1.x, stable").check()
 	await expect(page.getByText("1.x couldn’t load")).toBeVisible()
 	await expect(toast).toHaveCount(0)
-	await page.getByLabel("2.0 preview").check()
+	await page.getByLabel("2.0 beta").check()
 	await expect(toast).toHaveCount(1)
 	await expect(page.getByText("1.x couldn’t load")).toBeHidden()
 })
@@ -221,7 +222,7 @@ test.describe("at 150% screen scaling", () => {
 			document.querySelectorAll(".jtn-toast").forEach((el) => el.remove())
 			const anchor = document.body.appendChild(document.createElement("button"))
 			anchor.style.cssText = "position: fixed; left: 360px; top: 100px; width: 90px; height: 36px"
-			const { element } = new ToastPreview({ droplet: "solid", glossy: false }).info("Shared copy updated", { anchor, position: "left" })
+			const { element } = new ToastNotifier({ droplet: "solid" }).info("Shared copy updated", { anchor, position: "left" })
 			// Text height differs between browsers, so nudge it onto an odd pixel
 			element.style.animation = "none"
 			const edge = element.getBoundingClientRect().bottom
