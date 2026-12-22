@@ -100,8 +100,9 @@ test.describe("demo page on the 2.0 preview", () => {
 				expect(off.gap).toBeLessThan(15)
 			}
 			await page.getByLabel("Closes after").fill("1")
-			await page.getByLabel("Top left", { exact: true }).check()
-			await expect(page.locator('.jtn-stack[data-position="top-left"] .jtn-toast')).toHaveCount(1)
+			// A corner away from the pointer, because hovering pauses the timer
+			await page.getByLabel("Bottom right", { exact: true }).check()
+			await expect(page.locator('.jtn-stack[data-position="bottom-right"] .jtn-toast')).toHaveCount(1)
 			await expect(page.locator(".jtn-toast")).toHaveCount(0)
 		})
 	}
@@ -142,7 +143,8 @@ test.describe("demo page on the 2.0 preview", () => {
 
 	for (const width of [340, 410, 800, 1000, 1400]) {
 		test(`toasts in different positions never overlap at ${width}px`, async ({ page }) => {
-			await page.setViewportSize({ width, height: 900 })
+			// Tall enough for all 12 toasts in one column, even when a wide font wraps the text
+			await page.setViewportSize({ width, height: 1400 })
 			await page.evaluate(() => {
 				for (const position of ["bottom-right", "bottom-center", "bottom-left", "top-left", "top-center", "top-right"]) {
 					const notifier = new ToastPreview({ position, timeout: 0 })
@@ -154,13 +156,22 @@ test.describe("demo page on the 2.0 preview", () => {
 				const boxes = [...document.querySelectorAll('.jtn-stack .jtn-toast:not([data-state="closing"])')].map((el) => el.getBoundingClientRect())
 				return { count: boxes.length, hits: boxes.filter((a, i) => boxes.some((b, j) => i !== j && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)).length }
 			})
-			await page.waitForTimeout(500)
-			expect(await overlaps()).toEqual({ count: 12, hits: 0 })
+			// Stacks slide when a neighbor grows, so wait for them to settle
+			await expect.poll(overlaps).toEqual({ count: 12, hits: 0 })
 			await page.locator('.jtn-stack[data-position="bottom-right"] .jtn-close').last().click()
-			await page.waitForTimeout(700)
-			expect(await overlaps()).toEqual({ count: 11, hits: 0 })
+			await expect.poll(overlaps).toEqual({ count: 11, hits: 0 })
 		})
 	}
+
+	test("a new toast never opens on top of one in another position", async ({ page }) => {
+		await page.setViewportSize({ width: 410, height: 900 })
+		const overlap = await page.evaluate(() => {
+			// The stacks themselves, since each toast also rises 12px as it opens
+			const [first, second] = ["bottom-center", "bottom-right"].map((position) => new ToastPreview({ position, timeout: 0 }).info("Changes saved").element.parentElement)
+			return second.getBoundingClientRect().bottom > first.getBoundingClientRect().top && first.getBoundingClientRect().bottom > second.getBoundingClientRect().top
+		})
+		expect(overlap).toBe(false)
+	})
 
 	test("the mode button switches between light and dark, and is remembered", async ({ page }) => {
 		await page.emulateMedia({ colorScheme: "light" })
@@ -210,12 +221,17 @@ test.describe("at 150% screen scaling", () => {
 			document.querySelectorAll(".jtn-toast").forEach((el) => el.remove())
 			const anchor = document.body.appendChild(document.createElement("button"))
 			anchor.style.cssText = "position: fixed; left: 360px; top: 100px; width: 90px; height: 36px"
-			new ToastPreview({ droplet: "solid", glossy: false }).info("Shared copy updated", { anchor, position: "left" })
+			const { element } = new ToastPreview({ droplet: "solid", glossy: false }).info("Shared copy updated", { anchor, position: "left" })
+			// Text height differs between browsers, so nudge it onto an odd pixel
+			element.style.animation = "none"
+			const edge = element.getBoundingClientRect().bottom
+			anchor.style.top = `${100 + (2 * Math.ceil(edge / 2) + 1 - edge)}px`
+			dispatchEvent(new Event("resize"))
 		})
 		const toast = page.locator('.jtn-toast[data-side="left"]')
 		await toast.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
 		const box = await toast.boundingBox()
-		expect((box.y + box.height) % 2).toBe(1)
+		expect((box.y + box.height) % 2).toBeCloseTo(1, 1)
 		// The neutral part of the bottom edge, well away from the liquid
 		const shot = await page.screenshot({ clip: { x: box.x + 30, y: box.y + box.height - 3, width: 40, height: 5 } })
 		const tint = await page.evaluate(async (data) => {

@@ -311,7 +311,16 @@ try { document.documentElement.style.colorScheme = localStorage.getItem('color-s
           }
           placed.push({ left, right, end: offset + height });
         }
+        // Slide a stack that is already showing. A new one starts in its place, so it
+        // never covers its neighbor on the way there
+        const appearing = height && !stack.showing;
+        stack.showing = height > 0;
+        if (appearing) stack.style.transition = 'none';
         stack.style[edge] = `${offset}px`;
+        if (appearing) {
+          stack.getBoundingClientRect();
+          stack.style.transition = '';
+        }
       }
     }
   }
