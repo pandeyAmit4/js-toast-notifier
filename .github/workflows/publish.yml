@@ -1,0 +1,52 @@
+# Publishes to npm when a release is published on GitHub.
+#
+# To release: update the version in package.json and changelog.md on main, then
+# publish a GitHub release with a new tag that matches, such as v1.0.15.
+# A version like 2.0.0-beta.1 goes out under the "beta" tag, so a plain
+# "npm install js-toast-notifier" keeps giving people the stable version.
+#
+# npm trusts this repository and this file name, so no npm token is stored.
+# That is set on npmjs.com, in the package's settings under Trusted publishing.
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # Proves to npm that this is the trusted workflow
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check that the tag matches the version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The release tag is $TAG, but package.json has version $version, so the tag should be v$version."
+            exit 1
+          fi
+          case "$version" in
+            *-*) echo "NPM_TAG=beta" >> "$GITHUB_ENV" ;;
+            *) echo "NPM_TAG=latest" >> "$GITHUB_ENV" ;;
+          esac
+      - run: npm ci
+      - run: npm run build
+      - run: npm publish --tag "$NPM_TAG"
